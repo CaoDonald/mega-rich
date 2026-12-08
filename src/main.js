@@ -30,25 +30,7 @@ import {
     NSelect, NDatePicker, NDataTable, NCard, NStatistic, NModal, NInputNumber, NMessageProvider
 } from 'naive-ui'
 
-import {
-    AddOutline,
-    RefreshOutline,
-    SearchOutline,
-    EyeOutline,
-    CreateOutline,
-    TrashOutline,
-    ListOutline,
-    TrendingUpOutline,
-    TrendingDownOutline,
-    SettingsOutline,
-    CashOutline,
-    CaretUpOutline,
-    CaretDownOutline,
-    CloudUploadOutline,
-    CloudDownloadOutline
-} from '@vicons/ionicons5'
-
-// 1. 创建 Naive UI 插件，并配置全局注册的组件
+// 创建 Naive UI 插件，并配置全局注册的组件
 const naive = create({
     components: [
         NEmpty,

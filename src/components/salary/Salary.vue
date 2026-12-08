@@ -50,7 +50,7 @@
       <n-select
           clearable
           v-model:value="timeRange"
-          placeholder="选择记录类型"
+          placeholder="选择时间范围"
           :options="rangeOptions"
           class="filter-select"
       />
@@ -306,7 +306,13 @@ use([
   DataZoomComponent,
   CanvasRenderer
 ])
-import {supabase} from '../../supabase.js'
+import {
+  fetchRecords,
+  addRecord,
+  updateRecord,
+  deleteRecord,
+  batchInsertRecords
+} from '../../services/salaryService.js'
 import {useMessage, NIcon, NButton} from 'naive-ui'
 import * as XLSX from 'xlsx'
 import {
@@ -965,7 +971,7 @@ const areaChartOption = computed(() => {
         smooth: true,
         symbol: 'none',
         lineStyle: {
-          color: '#67c23a',
+          color: '#18a058',
           width: 1
         },
         areaStyle: {
@@ -976,8 +982,8 @@ const areaChartOption = computed(() => {
             x2: 0,
             y2: 1,
             colorStops: [
-              {offset: 0, color: 'rgba(103, 194, 58, 0.3)'},
-              {offset: 1, color: 'rgba(103, 194, 58, 0.05)'}
+              {offset: 0, color: 'rgba(24, 160, 88, 0.3)'},
+              {offset: 1, color: 'rgba(24, 160, 88, 0.05)'}
             ]
           }
         }
@@ -989,7 +995,7 @@ const areaChartOption = computed(() => {
         smooth: true,
         symbol: 'none',
         lineStyle: {
-          color: '#e6a23c',
+          color: '#d97706',
           width: 1
         },
         areaStyle: {
@@ -1000,8 +1006,8 @@ const areaChartOption = computed(() => {
             x2: 0,
             y2: 1,
             colorStops: [
-              {offset: 0, color: 'rgba(230, 162, 60, 0.3)'},
-              {offset: 1, color: 'rgba(230, 162, 60, 0.05)'}
+              {offset: 0, color: 'rgba(217, 119, 6, 0.3)'},
+              {offset: 1, color: 'rgba(217, 119, 6, 0.05)'}
             ]
           }
         }
@@ -1055,8 +1061,8 @@ const annualBarChartOption = computed(() => {
             x2: 0,
             y2: 1,
             colorStops: [
-              {offset: 0, color: '#5b8ff9'},
-              {offset: 1, color: '#3b5998'}
+              {offset: 0, color: '#3b82f6'},
+              {offset: 1, color: '#1d4ed8'}
             ]
           }
         },
@@ -1069,7 +1075,7 @@ const annualBarChartOption = computed(() => {
               x2: 0,
               y2: 1,
               colorStops: [
-                {offset: 0, color: '#67c23a'},
+                {offset: 0, color: '#18a058'},
                 {offset: 1, color: '#85ce61'}
               ]
             }
@@ -1165,7 +1171,7 @@ const annualAverageSalaryChartOption = computed(() => {
               x2: 0,
               y2: 1,
               colorStops: [
-                {offset: 0, color: '#67c23a'},
+                {offset: 0, color: '#18a058'},
                 {offset: 1, color: '#85ce61'}
               ]
             }
@@ -1200,7 +1206,6 @@ const annualAverageSalaryChartOption = computed(() => {
 
 // 组件挂载时初始化
 onMounted(() => {
-  console.log('组件挂载，加载数据')
   loadData()
 })
 
@@ -1341,20 +1346,11 @@ const columns = [
 const loadData = async () => {
   loading.value = true
   try {
-    const {data: recordsData, error} = await supabase
-        .from('salary_records')
-        .select('*')
-        .order('record_date', {ascending: false})
-    if (error) throw error
-    records.value = recordsData || []
+    records.value = await fetchRecords()
   } catch (error) {
     console.error('加载失败:', error)
     message.error('数据加载失败: ' + error.message)
-    // 兜底测试数据
-    records.value = [
-      {id: 1, amount: 15000, type: 'salary', record_date: '2025-12-01', description: '测试月薪'},
-      {id: 2, amount: 60000, type: 'bonus', record_date: '2025-12-20', description: '测试年终奖'}
-    ]
+    records.value = []
   } finally {
     loading.value = false
   }
@@ -1362,44 +1358,10 @@ const loadData = async () => {
 
 // 工具方法
 const refreshData = () => loadData()
-const applyFilters = () => console.log('筛选:', selectedType.value, selectedDate.value)
-
-// 辅助函数：确保日期格式正确
-const formatDateForDB = (date) => {
-  if (date instanceof Date) {
-    return date.toISOString().split('T')[0]
-  } else if (typeof date === 'number') {
-    // 处理timestamp格式
-    return new Date(date).toISOString().split('T')[0]
-  } else if (typeof date === 'string') {
-    // 处理字符串格式，确保是YYYY-MM-DD格式
-    const dateObj = new Date(date)
-    if (!isNaN(dateObj.getTime())) {
-      return dateObj.toISOString().split('T')[0]
-    }
-  }
-  return new Date().toISOString().split('T')[0] // 默认返回今天日期
-}
 
 const handleAddRecord = async (formData) => {
   try {
-    const {data: {user}} = await supabase.auth.getUser()
-    if (!user) {
-      message.error('请先登录')
-      return
-    }
-    // 确保日期格式正确
-    const formattedData = {
-      ...formData,
-      user_id: user.id,
-      record_date: formatDateForDB(formData.record_date)
-    }
-    const {data, error} = await supabase
-        .from('salary_records')
-        .insert(formattedData)
-        .select()
-        .single()
-    if (error) throw error
+    const data = await addRecord(formData)
     records.value.unshift(data)
     showAddModal.value = false
     message.success('新增成功')
@@ -1411,24 +1373,7 @@ const handleAddRecord = async (formData) => {
 
 const handleUpdateRecord = async (formData) => {
   try {
-    const {data: {user}} = await supabase.auth.getUser()
-    if (!user) {
-      message.error('请先登录')
-      return
-    }
-    const {data, error} = await supabase
-        .from('salary_records')
-        .update({
-          amount: formData.amount,
-          type: formData.type,
-          record_date: formatDateForDB(formData.record_date),
-          description: formData.description
-        })
-        .eq('id', formData.id)
-        .eq('user_id', user.id)
-        .select()
-        .single()
-    if (error) throw error
+    const data = await updateRecord(formData)
     const index = records.value.findIndex(r => r.id === formData.id)
     if (index !== -1) records.value[index] = data
     showEditModal.value = false
@@ -1442,17 +1387,7 @@ const handleUpdateRecord = async (formData) => {
 
 const confirmDelete = async () => {
   try {
-    const {data: {user}} = await supabase.auth.getUser()
-    if (!user) {
-      message.error('请先登录')
-      return
-    }
-    const {error} = await supabase
-        .from('salary_records')
-        .delete()
-        .eq('id', deletingRecord.value.id)
-        .eq('user_id', user.id)
-    if (error) throw error
+    await deleteRecord(deletingRecord.value.id)
     records.value = records.value.filter(r => r.id !== deletingRecord.value.id)
     showDeleteConfirm.value = false
     deletingRecord.value = null
@@ -1598,23 +1533,6 @@ const validateRecords = (records) => {
   })
   if (valid.length === 0) throw new Error('无有效记录')
   return valid
-}
-
-const batchInsertRecords = async (records) => {
-  const {data: {user}, error: authError} = await supabase.auth.getUser()
-  if (authError || !user) throw new Error('请先登录')
-
-  const recordsWithUserId = records.map(r => ({
-    ...r,
-    user_id: user.id,
-    record_date: formatDateForDB(r.record_date) // 确保日期格式正确
-  }))
-  const batchSize = 50
-  for (let i = 0; i < recordsWithUserId.length; i += batchSize) {
-    const batch = recordsWithUserId.slice(i, i + batchSize)
-    const {error} = await supabase.from('salary_records').insert(batch)
-    if (error) throw new Error('插入失败: ' + error.message)
-  }
 }
 
 const downloadTemplate = () => {

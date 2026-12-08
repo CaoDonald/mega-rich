@@ -4,19 +4,16 @@ import { useRouter } from 'vue-router'
 import Layout from './components/Layout.vue'
 import { supabase } from './supabase'
 import { useDeviceDetect, isMobile } from './utils/device.js'
+import { applyCssVariables } from './styles/tokens.js'
+import { themeOverrides } from './styles/theme.js'
 
 const router = useRouter()
 
 // 设备检测
 useDeviceDetect()
 
-/**
- * js 文件下使用这个做类型提示
- * @type import('naive-ui').GlobalThemeOverrides
- */
-const themeOverrides = {
-  Button: {}
-}
+// 注入统一色板（Naive UI 主题由 theme.js 提供，两者同源）
+applyCssVariables()
 
 // 全局用户状态管理
 const user = ref(null)
@@ -111,8 +108,8 @@ onMounted(async () => {
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  background-color: #f5f5f5;
-  color: #333;
+  background-color: var(--color-bg-page);
+  color: var(--color-text);
   font-size: 16px;
   line-height: 1.5;
   /* 移动端滚动优化 */
@@ -179,15 +176,8 @@ img, video, canvas, svg {
   }
 }
 
-/* 通用按钮响应式样式 */
+/* 色板变量由 styles/tokens.js 注入，这里只保留布局变量 */
 :root {
-  --custom-border-radius: 8px;
-  --custom-box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  --custom-border: 1px solid rgba(255, 255, 255, 0.1);
-  --custom-color: #333;
-  --custom-color-secondary: #666;
-  --custom-color-brand: #3b82f6;
-  --custom-color-brand-hover: #2563eb;
   --tab-bar-height: 56px;
   --header-height: 64px;
 }

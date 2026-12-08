@@ -150,8 +150,7 @@ const handleRegister = async () => {
         emailRedirectTo: window.location.origin + '/login'
       }
     })
-    console.log('res',res);
-    
+
     const { data, error } = res
 
     if (error) {
@@ -186,46 +185,46 @@ const navigateToLogin = () => {
 }
 
 .register-form-wrapper {
-  background-color: white;
+  background-color: var(--color-bg-card);
   padding: 40px;
   border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   width: 100%;
   max-width: 400px;
-  color: #333 !important;
+  color: var(--color-text) !important;
 }
 
 .register-form-wrapper h2 {
   text-align: center;
   margin-bottom: 30px;
-  color: #333;
+  color: var(--color-text);
 }
 
 .register-form {
   margin-bottom: 20px;
-  color: #333;
+  color: var(--color-text);
 }
 
 /* 确保所有表单元素都有正确的颜色 */
 .register-form :deep(.n-form-item-label) {
-  color: #333 !important;
+  color: var(--color-text) !important;
 }
 
 .register-form :deep(.n-input) {
-  background-color: white !important;
-  color: #333 !important;
+  background-color: var(--color-bg-card) !important;
+  color: var(--color-text) !important;
 }
 
 .register-form :deep(.n-input__input-el) {
-  color: #333 !important;
+  color: var(--color-text) !important;
 }
 
 .register-form :deep(.n-checkbox) {
-  color: #333 !important;
+  color: var(--color-text) !important;
 }
 
 .register-form :deep(.n-checkbox__label) {
-  color: #333 !important;
+  color: var(--color-text) !important;
 }
 
 .password-toggle {
@@ -240,7 +239,7 @@ const navigateToLogin = () => {
 }
 
 .form-links :deep(.n-button) {
-  color: #2080f0 !important;
+  color: var(--color-brand) !important;
 }
 
 @media (max-width: 768px) {

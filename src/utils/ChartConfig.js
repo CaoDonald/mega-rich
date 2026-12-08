@@ -1,7 +1,7 @@
 // 1. 基础样式常量抽离（复用性最高的基础配置）
 const baseTextStyle = {
-    fontSize: '12px', // 默认文本字号
-    tinyFontSize: '8px', // 极小字号
+    fontSize: '13px', // 默认文本字号
+    tinyFontSize: '11px', // 坐标轴刻度字号
     fontWeightNormal: '500', // 常规字重
     fontWeightBold: 'bold' // 粗体
 };
@@ -65,7 +65,7 @@ const commonChartConfig = {
     tooltip: {
         trigger: 'axis',
         axisPointer: commonAxisPointer,
-        triggerOn: 'click',
+        triggerOn: 'mousemove|click',
         padding: 10,
         zlevel: 200,
         confine: true,
@@ -121,8 +121,8 @@ const commonChartConfig = {
     yAxis: {
         axisLabel: {
             fontSize: baseTextStyle.tinyFontSize,
-            margin: 4,
-            show: false
+            margin: 8,
+            show: true
         },
         axisTick: {
             show: false,
@@ -146,14 +146,14 @@ const mobileChartConfig = {
         top: 'auto',
         orient: 'horizontal',
         textStyle: {
-            fontSize: '10px'
+            fontSize: '11px'
         },
         itemWidth: 8,
         itemHeight: 8
     },
     xAxis: {
         axisLabel: {
-            fontSize: '8px',
+            fontSize: '10px',
             margin: 4
         }
     }

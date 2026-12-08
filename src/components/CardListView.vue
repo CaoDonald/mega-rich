@@ -144,9 +144,10 @@ const getRowKey = (row, index) => {
 }
 
 .data-card {
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow);
   overflow: hidden;
   transition: transform 0.2s ease;
 }
@@ -164,7 +165,7 @@ const getRowKey = (row, index) => {
   justify-content: space-between;
   align-items: center;
   padding: 6px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .card-field:last-child {
@@ -173,7 +174,7 @@ const getRowKey = (row, index) => {
 
 .card-field-label {
   font-size: 13px;
-  color: #999;
+  color: var(--color-text-muted);
   flex-shrink: 0;
   margin-right: 12px;
   min-width: 60px;
@@ -181,7 +182,7 @@ const getRowKey = (row, index) => {
 
 .card-field-value {
   font-size: 14px;
-  color: #333;
+  color: var(--color-text);
   text-align: right;
   word-break: break-all;
 }
@@ -191,8 +192,8 @@ const getRowKey = (row, index) => {
   justify-content: flex-end;
   gap: 4px;
   padding: 8px 12px;
-  border-top: 1px solid #f0f0f0;
-  background-color: #fafafa;
+  border-top: 1px solid var(--color-border);
+  background-color: var(--color-bg-soft);
 }
 
 /* 卡片中的图标按钮（与桌面端表格保持一致） */
@@ -211,27 +212,27 @@ const getRowKey = (row, index) => {
 }
 
 .card-actions :deep(.icon-btn-primary) {
-  color: #aaa;
+  color: var(--color-text-muted);
 }
 .card-actions :deep(.icon-btn-primary:active) {
-  color: #18a058;
-  background-color: rgba(24, 160, 88, 0.1);
+  color: var(--color-down);
+  background-color: color-mix(in srgb, var(--color-down) 12%, transparent);
 }
 
 .card-actions :deep(.icon-btn-info) {
-  color: #aaa;
+  color: var(--color-text-muted);
 }
 .card-actions :deep(.icon-btn-info:active) {
-  color: #2080f0;
-  background-color: rgba(32, 128, 240, 0.1);
+  color: var(--color-brand);
+  background-color: color-mix(in srgb, var(--color-brand) 12%, transparent);
 }
 
 .card-actions :deep(.icon-btn-error) {
-  color: #aaa;
+  color: var(--color-text-muted);
 }
 .card-actions :deep(.icon-btn-error:active) {
-  color: #f53f3f;
-  background-color: rgba(245, 63, 63, 0.1);
+  color: var(--color-up);
+  background-color: color-mix(in srgb, var(--color-up) 12%, transparent);
 }
 
 .empty-state {

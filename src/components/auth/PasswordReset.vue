@@ -177,18 +177,11 @@ const validateSession = async () => {
 
 // 处理密码重置
 const handleResetPassword = async () => {
-  console.log('handleResetPassword called')
-  if (!formRef.value) {
-    console.log('formRef.value is null')
-    return
-  }
+  if (!formRef.value) return
 
   try {
-    console.log('before validate')
-    const validateResult = await formRef.value.validate()
-    console.log('validateResult:', validateResult)
+    await formRef.value.validate()
     loading.value = true
-    console.log('loading set to true')
 
     // 设置请求超时
     const timeoutPromise = new Promise((_, reject) => {
@@ -202,35 +195,18 @@ const handleResetPassword = async () => {
       }),
       timeoutPromise
     ])
-    
-    console.log('res:', res)
-    const {data,error} = res
-    console.log('data:', data)
-    console.log('error:', error)
+    const { error } = res
 
-    if (error) {
-      console.error('supabase error:', error)
-      throw error
-    }
+    if (error) throw error
 
-    console.log('before success message')
     message.success('密码重置成功，请使用新密码登录')
-    
     // 先重置loading状态，再跳转页面
     loading.value = false
-    console.log('loading set to false')
     navigateTo('login')
-    console.log('navigate to login')
   } catch (error) {
     console.error('密码重置失败:', error)
-    console.error('error details:', {
-      message: error.message,
-      name: error.name,
-      stack: error.stack
-    })
     message.error(error.message || '密码重置失败，请稍后重试')
     loading.value = false
-    console.log('loading set to false in catch')
   }
 }
 
@@ -260,19 +236,19 @@ onMounted(() => {
 }
 
 .password-reset-form-wrapper {
-  background-color: white;
+  background-color: var(--color-bg-card);
   padding: 40px;
   border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   width: 100%;
   max-width: 400px;
-  color: #333 !important;
+  color: var(--color-text) !important;
 }
 
 .password-reset-form-wrapper h2 {
   text-align: center;
   margin-bottom: 30px;
-  color: #333;
+  color: var(--color-text);
 }
 
 .validating-session,
@@ -290,21 +266,21 @@ onMounted(() => {
 
 .password-reset-form {
   margin-bottom: 20px;
-  color: #333;
+  color: var(--color-text);
 }
 
 /* 确保所有表单元素都有正确的颜色 */
 .password-reset-form :deep(.n-form-item-label) {
-  color: #333 !important;
+  color: var(--color-text) !important;
 }
 
 .password-reset-form :deep(.n-input) {
-  background-color: white !important;
-  color: #333 !important;
+  background-color: var(--color-bg-card) !important;
+  color: var(--color-text) !important;
 }
 
 .password-reset-form :deep(.n-input__input-el) {
-  color: #333 !important;
+  color: var(--color-text) !important;
 }
 
 .form-links {
@@ -314,7 +290,7 @@ onMounted(() => {
 }
 
 .form-links :deep(.n-button) {
-  color: #2080f0 !important;
+  color: var(--color-brand) !important;
 }
 
 @media (max-width: 768px) {

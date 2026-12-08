@@ -479,7 +479,7 @@ onMounted(() => {
 }
 
 .settings-section {
-  background-color: white;
+  background-color: var(--color-bg-card);
   padding: 20px;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -507,7 +507,7 @@ onMounted(() => {
 }
 
 .avatar-upload-text {
-  color: #2080f0;
+  color: var(--color-brand);
   font-size: 14px;
 }
 
@@ -516,7 +516,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   margin-top: 10px;
-  color: #2080f0;
+  color: var(--color-brand);
   font-size: 14px;
 }
 

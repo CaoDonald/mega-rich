@@ -117,11 +117,19 @@ const handleCategoryChange = (value) => {
 }
 
 const handleSubmit = async () => {
-  if (!formData.value.subcategory_id || formData.value.amount === null || formData.value.amount === undefined) {
-    message.error('请填写完整的表单信息')
+  if (!formData.value.subcategory_id) {
+    message.error('请选择二级分类')
     return
   }
-  
+  if (formData.value.amount === null || formData.value.amount === undefined || formData.value.amount === 0) {
+    message.error('金额不能为空或为 0')
+    return
+  }
+  if (!formData.value.record_date) {
+    message.error('请选择记录日期')
+    return
+  }
+
   emit('submit', {
     ...formData.value,
     id: props.item?.id
@@ -162,16 +170,16 @@ const handleCancel = () => {
 :deep(.n-input-number:hover),
 :deep(.n-date-picker:hover),
 :deep(.n-input:hover) {
-  border-color: var(--custom-color-brand);
-  box-shadow: 0 0 0 2px rgba(36, 180, 126, 0.1);
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand) 12%, transparent);
 }
 
 :deep(.n-select:focus),
 :deep(.n-input-number:focus),
 :deep(.n-date-picker:focus),
 :deep(.n-input:focus) {
-  border-color: var(--custom-color-brand);
-  box-shadow: 0 0 0 2px rgba(36, 180, 126, 0.2);
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand) 20%, transparent);
 }
 
 :deep(.n-select-dropdown),
@@ -186,7 +194,7 @@ const handleCancel = () => {
   gap: 15px;
   margin-top: 25px;
   padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--color-border);
 }
 
 .form-actions :deep(.n-button) {
