@@ -1,18 +1,30 @@
 <template>
-  <div class="user-settings-container">
-    <div class="settings-content">
+  <div class="page-shell settings-page">
+    <header class="page-header">
+      <div class="page-heading">
+        <h1>账户设置</h1>
+        <p>管理你的个人信息与登录密码</p>
+      </div>
+    </header>
+
+    <div class="settings-grid">
       <!-- 基本信息 -->
-      <div class="settings-section">
-        <h3>基本信息</h3>
-        <n-form
-          ref="formRef"
-          :model="formData"
-          :rules="formRules"
-          layout="vertical"
-          class="settings-form"
-        >
-          <n-form-item label="头像">
-            <div class="avatar-upload">
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>基本信息</h2>
+            <span>头像、姓名与联系方式</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <n-form
+            ref="formRef"
+            :model="formData"
+            :rules="formRules"
+            layout="vertical"
+            class="settings-form"
+          >
+            <div class="avatar-row">
               <input
                 type="file"
                 id="avatar-upload-input"
@@ -20,115 +32,122 @@
                 style="display: none"
                 @change="handleAvatarUpload"
               />
-              <div @click="triggerAvatarUpload">
+              <button type="button" class="avatar-trigger" @click="triggerAvatarUpload" aria-label="上传头像">
                 <n-avatar
-                  :size="100"
+                  :size="64"
                   :src="avatarPreview || storedAvatarSrc"
                   fallback-src="https://www.naiveui.com/assets/naivelogo-BdDVTUmz.svg"
                   class="avatar"
                 />
-                <div class="avatar-upload-text">点击上传头像</div>
-              </div>
+                <span class="avatar-hint">更换头像</span>
+              </button>
               <div v-if="avatarUploading" class="avatar-upload-status">
                 <n-spin size="small" />
-                <span>上传中...</span>
+                <span>上传中…</span>
               </div>
             </div>
-          </n-form-item>
 
-          <n-form-item label="姓名" path="username">
-            <n-input
-              v-model:value="formData.username"
-              placeholder="请输入姓名"
-              :disabled="loading"
-            />
-          </n-form-item>
+            <n-form-item label="姓名" path="username">
+              <n-input
+                v-model:value="formData.username"
+                placeholder="请输入姓名"
+                :disabled="loading"
+              />
+            </n-form-item>
 
-          <n-form-item label="邮箱" path="email">
-            <n-input
-              v-model:value="formData.email"
-              type="email"
-              placeholder="请输入邮箱"
-              :disabled="loading"
-            />
-          </n-form-item>
+            <n-form-item label="邮箱" path="email">
+              <n-input
+                v-model:value="formData.email"
+                type="email"
+                placeholder="请输入邮箱"
+                :disabled="loading"
+              />
+            </n-form-item>
 
-          <n-form-item label="手机号码" path="phone">
-            <n-input
-              v-model:value="formData.phone"
-              placeholder="请输入手机号码"
-              :disabled="loading"
-            />
-          </n-form-item>
+            <n-form-item label="手机号码" path="phone">
+              <n-input
+                v-model:value="formData.phone"
+                placeholder="请输入手机号码"
+                :disabled="loading"
+              />
+            </n-form-item>
 
-          <n-form-item>
-            <n-button
-              type="primary"
-              :loading="loading"
-              @click="handleSave"
-            >
-              保存设置
-            </n-button>
-          </n-form-item>
-        </n-form>
-      </div>
+            <n-form-item class="form-submit">
+              <n-button
+                type="primary"
+                :loading="loading"
+                @click="handleSave"
+              >
+                保存设置
+              </n-button>
+            </n-form-item>
+          </n-form>
+        </div>
+      </section>
 
       <!-- 密码设置 -->
-      <div class="settings-section">
-        <h3>密码设置</h3>
-        <n-form
-          ref="passwordFormRef"
-          :model="passwordData"
-          :rules="passwordRules"
-          layout="vertical"
-          class="settings-form"
-        >
-          <n-form-item label="当前密码" path="currentPassword">
-            <n-input
-              v-model:value="passwordData.currentPassword"
-              type="password"
-              placeholder="请输入当前密码"
-              :disabled="loading"
-            />
-          </n-form-item>
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>密码设置</h2>
+            <span>定期更换密码更安全</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <n-form
+            ref="passwordFormRef"
+            :model="passwordData"
+            :rules="passwordRules"
+            layout="vertical"
+            class="settings-form"
+          >
+            <n-form-item label="当前密码" path="currentPassword">
+              <n-input
+                v-model:value="passwordData.currentPassword"
+                type="password"
+                placeholder="请输入当前密码"
+                :disabled="loading"
+              />
+            </n-form-item>
 
-          <n-form-item label="新密码" path="newPassword">
-            <n-input
-              v-model:value="passwordData.newPassword"
-              type="password"
-              placeholder="请输入新密码（至少8位，包含大小写字母、数字和特殊符号）"
-              :disabled="loading"
-            />
-          </n-form-item>
+            <n-form-item label="新密码" path="newPassword">
+              <n-input
+                v-model:value="passwordData.newPassword"
+                type="password"
+                placeholder="请输入新密码"
+                :disabled="loading"
+              />
+            </n-form-item>
 
-          <n-form-item label="确认新密码" path="confirmPassword">
-            <n-input
-              v-model:value="passwordData.confirmPassword"
-              type="password"
-              placeholder="请再次输入新密码"
-              :disabled="loading"
-            />
-          </n-form-item>
+            <n-form-item label="确认新密码" path="confirmPassword">
+              <n-input
+                v-model:value="passwordData.confirmPassword"
+                type="password"
+                placeholder="请再次输入新密码"
+                :disabled="loading"
+              />
+            </n-form-item>
 
-          <n-form-item>
-            <n-button
-              type="primary"
-              :loading="loading"
-              @click="handleChangePassword"
-            >
-              修改密码
-            </n-button>
-          </n-form-item>
-        </n-form>
-      </div>
+            <n-form-item class="form-submit">
+              <n-button
+                type="primary"
+                :loading="loading"
+                @click="handleChangePassword"
+              >
+                修改密码
+              </n-button>
+            </n-form-item>
+          </n-form>
+        </div>
+      </section>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, inject, computed, watch } from 'vue'
+import { ref, reactive, onMounted, inject, watch } from 'vue'
 import { supabase } from '../../supabase.js'
-import { useMessage, NSpin } from 'naive-ui'
+import { useMessage } from 'naive-ui'
 
 import { useRouter } from 'vue-router'
 const router = useRouter()
@@ -146,7 +165,6 @@ const storedAvatarSrc = ref('')
 const loadStoredAvatar = async () => {
   if (formData.avatar_url) {
     try {
-      // 从URL中提取文件路径（去掉存储桶名称）
       const path = formData.avatar_url.split('/avatars/')[1]
       if (path) {
         const { data, error } = await supabase.storage.from('avatars').download(path)
@@ -210,27 +228,7 @@ const validateConfirmPassword = (rule, value) => {
 }
 
 // 密码强度验证
-const validatePasswordStrength = (rule, value) => {
-  // // 密码长度至少8位
-  // if (value.length < 8) {
-  //   return new Error('密码长度不能少于8个字符')
-  // }
-  // // 包含至少一个大写字母
-  // if (!/[A-Z]/.test(value)) {
-  //   return new Error('密码必须包含至少一个大写字母')
-  // }
-  // // 包含至少一个小写字母
-  // if (!/[a-z]/.test(value)) {
-  //   return new Error('密码必须包含至少一个小写字母')
-  // }
-  // // 包含至少一个数字
-  // if (!/[0-9]/.test(value)) {
-  //   return new Error('密码必须包含至少一个数字')
-  // }
-  // // 包含至少一个特殊符号
-  // if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(value)) {
-  //   return new Error('密码必须包含至少一个特殊符号')
-  // }
+const validatePasswordStrength = () => {
   return true
 }
 
@@ -258,7 +256,6 @@ const loadUserInfo = async () => {
       return
     }
 
-    // 获取用户资料
     const { data: profile, error } = await supabase
       .from('profiles')
       .select('*')
@@ -267,7 +264,6 @@ const loadUserInfo = async () => {
 
     if (error) throw error
 
-    // 更新表单数据
     formData.username = profile.username || ''
     formData.email = user.email || ''
     formData.phone = profile.phone || ''
@@ -291,19 +287,16 @@ const handleSave = async () => {
       throw new Error('用户未登录')
     }
 
-    // 检查邮箱是否有变化
     if (formData.email !== user.email) {
-      // 更新邮箱，指定验证完成后的跳转地址
       const { error: emailError } = await supabase.auth.updateUser({
         email: formData.email
       })
-      
+
       if (emailError) throw emailError
-      
-      message.info('邮箱修改请求已发送，请检查邮箱确认修改,注意需要同时确认新旧邮箱')
+
+      message.info('邮箱修改请求已发送，请检查邮箱确认修改，注意需要同时确认新旧邮箱')
     }
 
-    // 更新用户资料
     const { error } = await supabase
       .from('profiles')
       .update({
@@ -335,13 +328,11 @@ const handleChangePassword = async () => {
     await passwordFormRef.value.validate()
     loading.value = true
 
-    // 获取当前用户信息
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
       throw new Error('用户未登录')
     }
 
-    // 验证原密码
     const { error: signInError } = await supabase.auth.signInWithPassword({
       email: user.email,
       password: passwordData.currentPassword
@@ -351,7 +342,6 @@ const handleChangePassword = async () => {
       throw new Error('原密码输入错误')
     }
 
-    // 修改密码
     const { error } = await supabase.auth.updateUser({
       password: passwordData.newPassword
     })
@@ -359,8 +349,7 @@ const handleChangePassword = async () => {
     if (error) throw error
 
     message.success('密码修改成功')
-    
-    // 清空密码表单
+
     passwordData.currentPassword = ''
     passwordData.newPassword = ''
     passwordData.confirmPassword = ''
@@ -382,13 +371,11 @@ const handleAvatarUpload = async (event) => {
   const file = event.target.files[0]
   if (!file) return
 
-  // 验证文件大小（最大5MB）
   if (file.size > 5 * 1024 * 1024) {
     message.error('头像文件大小不能超过5MB')
     return
   }
 
-  // 验证文件类型
   if (!['image/jpeg', 'image/png'].includes(file.type)) {
     message.error('只支持JPG和PNG格式的图片')
     return
@@ -397,23 +384,19 @@ const handleAvatarUpload = async (event) => {
   try {
     avatarUploading.value = true
 
-    // 创建预览
     const reader = new FileReader()
     reader.onload = (e) => {
       avatarPreview.value = e.target.result
     }
     reader.readAsDataURL(file)
 
-    // 获取用户信息
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
       throw new Error('用户未登录')
     }
 
-    // 生成唯一文件名
     const fileName = `${user.id}/${Date.now()}-${file.name}`
 
-    // 上传文件到Supabase存储
     const { error: uploadError } = await supabase
       .storage
       .from('avatars')
@@ -424,13 +407,11 @@ const handleAvatarUpload = async (event) => {
 
     if (uploadError) throw uploadError
 
-    // 获取文件URL
     const { data: { publicUrl } } = supabase
       .storage
       .from('avatars')
       .getPublicUrl(fileName)
 
-    // 更新用户头像URL
     const { error: updateError } = await supabase
       .from('profiles')
       .update({
@@ -441,96 +422,91 @@ const handleAvatarUpload = async (event) => {
 
     if (updateError) throw updateError
 
-    // 更新本地数据
     formData.avatar_url = publicUrl
-    // 更新全局用户信息，确保右上角头像同步刷新
     await loadUser()
     message.success('头像上传成功')
   } catch (error) {
     console.error('头像上传失败:', error)
     message.error('头像上传失败')
-    // 清除预览
     avatarPreview.value = ''
   } finally {
     avatarUploading.value = false
-    // 清空文件输入
     event.target.value = ''
   }
 }
 
-// 页面加载时获取用户信息
 onMounted(() => {
   loadUserInfo()
 })
 </script>
 
 <style scoped>
-.user-settings-container {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 20px;
-}
-
-.settings-content {
+.settings-grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 30px;
-  margin-top: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
 }
 
-.settings-section {
-  background-color: var(--color-bg-card);
-  padding: 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+.settings-grid .panel {
+  display: flex;
+  flex-direction: column;
 }
 
-.settings-section h3 {
-  margin-bottom: 20px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #eaeaea;
+.settings-grid .panel-body {
+  flex: 1;
 }
 
 .settings-form {
-  max-width: 500px;
+  padding-top: 16px;
 }
 
-.avatar-upload {
+.avatar-row {
   display: flex;
-  flex-direction: column;
   align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.avatar-trigger {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
   cursor: pointer;
+  border-radius: 50%;
 }
 
 .avatar {
-  margin-bottom: 10px;
+  border: 1px solid var(--color-border);
 }
 
-.avatar-upload-text {
+.avatar-hint {
+  font-size: 13px;
   color: var(--color-brand);
-  font-size: 14px;
+  font-weight: 500;
 }
 
 .avatar-upload-status {
   display: flex;
   align-items: center;
-  justify-content: center;
-  margin-top: 10px;
-  color: var(--color-brand);
-  font-size: 14px;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 12px;
 }
 
-.avatar-upload-status span {
-  margin-left: 5px;
+.form-submit {
+  margin-top: 8px;
+  margin-bottom: 0;
 }
 
-@media (max-width: 768px) {
-  .user-settings-container {
-    padding: 10px;
-  }
-
-  .settings-section {
-    padding: 15px;
+@media (max-width: 900px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

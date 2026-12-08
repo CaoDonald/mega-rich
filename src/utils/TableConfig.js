@@ -1,6 +1,6 @@
 const labelWidth = 100
 const valueWidth = 130
-const percentWidth = 100
+const percentWidth = 112
 const pagination = {size: 'small',pageSize: 10,pageSlot: 8}
 
 // 移动端分页配置（每页显示更少）

@@ -1,18 +1,33 @@
+// ============================================================
+// 图表统一配置（红色主题 · 现代金融 SaaS）
+// 页面已用卡片标题展示图表名称，这里关闭图表内标题以留出绘图空间
+// ============================================================
+
 // 1. 基础样式常量抽离（复用性最高的基础配置）
 const baseTextStyle = {
-    fontSize: '13px', // 默认文本字号
-    tinyFontSize: '11px', // 坐标轴刻度字号
-    fontWeightNormal: '500', // 常规字重
-    fontWeightBold: 'bold' // 粗体
+    fontSize: '12px',
+    tinyFontSize: '11px',
+    fontWeightNormal: '400',
+    fontWeightBold: '600'
+};
+
+// 图表统一中性色
+const chartInk = {
+    text: '#111827',
+    secondary: '#4B5563',
+    muted: '#9CA3AF',
+    grid: '#F1F1F3',
+    axis: '#E6E6EA'
 };
 
 // 2. 坐标轴指示器公共配置
 const commonAxisPointer = {
     type: 'cross',
     label: {
-        backgroundColor: '#6a7985',
+        backgroundColor: '#111827',
         fontSize: baseTextStyle.fontSize,
-        padding: [5, 8],
+        padding: [4, 8],
+        borderRadius: 4,
         zlevel: 200,
         overflow: 'none'
     },
@@ -31,19 +46,21 @@ const commonLabelLine = {
 
 // 4. 饼图系列公共配置
 const pieSeriesCommon = {
-    minAngle: 2, // 最小扇区
-    minShowLabelAngle: 3, // 最小呈现扇区
-    center: ['50%', '60%'],
+    minAngle: 2,
+    minShowLabelAngle: 3,
+    center: ['50%', '58%'],
     label: {
         show: true,
         formatter: '{b}\n{d}%',
-        fontSize: baseTextStyle.fontSize
+        fontSize: baseTextStyle.fontSize,
+        color: chartInk.secondary
     },
     emphasis: {
         label: {
             show: true,
             fontSize: baseTextStyle.fontSize,
-            fontWeight: baseTextStyle.fontWeightBold
+            fontWeight: baseTextStyle.fontWeightBold,
+            color: chartInk.text
         }
     },
     labelLine: {
@@ -53,14 +70,10 @@ const pieSeriesCommon = {
 
 // 图表公共配置
 const commonChartConfig = {
+    color: ['#E5484D', '#F28166', '#E0A03A', '#8C7BB5', '#5C87C7', '#0E9F6E', '#C77BA0', '#6BA3A0', '#A98B6B', '#7A8797'],
     title: {
-        text: '',
-        left: 'center',
-        top: 5,
-        textStyle: {
-            fontSize: baseTextStyle.fontSize,
-            fontWeight: baseTextStyle.fontWeightNormal
-        }
+        show: false,
+        text: ''
     },
     tooltip: {
         trigger: 'axis',
@@ -70,34 +83,41 @@ const commonChartConfig = {
         zlevel: 200,
         confine: true,
         appendToBody: true,
+        backgroundColor: 'rgba(17, 24, 39, 0.92)',
+        borderWidth: 0,
         textStyle: {
             fontSize: baseTextStyle.fontSize,
-            zlevel: 200
+            color: '#fff'
         }
     },
     legend: {
-        width: '90%',
-        top: 30,
+        width: '92%',
+        top: 0,
         left: 'center',
         type: 'scroll',
         orient: 'horizontal',
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
         textStyle: {
-            fontSize: baseTextStyle.fontSize
+            fontSize: baseTextStyle.tinyFontSize,
+            color: chartInk.secondary
         },
-        itemWidth: 10,
-        itemHeight: 10,
         pageIconSize: 10,
+        pageIconColor: chartInk.muted,
+        pageIconInactiveColor: chartInk.grid,
         pageTextStyle: {
-            fontSize: baseTextStyle.fontSize
+            fontSize: baseTextStyle.tinyFontSize,
+            color: chartInk.muted
         },
         pageButtonGap: 5,
         zlevel: 10
     },
     grid: {
-        left: '8%',
-        right: '8%',
-        bottom: '10%',
-        top: '30%',
+        left: 8,
+        right: 12,
+        bottom: 8,
+        top: 44,
         containLabel: true,
         zlevel: 10
     },
@@ -109,8 +129,12 @@ const commonChartConfig = {
     },
     xAxis: {
         axisLabel: {
-            fontSize: baseTextStyle.fontSize,
-            margin: 8
+            fontSize: baseTextStyle.tinyFontSize,
+            color: chartInk.muted,
+            margin: 10
+        },
+        axisLine: {
+            lineStyle: { color: chartInk.axis }
         },
         axisTick: {
             show: false,
@@ -121,8 +145,25 @@ const commonChartConfig = {
     yAxis: {
         axisLabel: {
             fontSize: baseTextStyle.tinyFontSize,
+            color: chartInk.muted,
             margin: 8,
-            show: true
+            show: true,
+            formatter: (value) => {
+                const n = Number(value)
+                if (!isFinite(n)) return ''
+                if (n === 0) return '0'
+                if (Math.abs(n) >= 10000) {
+                    const w = n / 10000
+                    return `${Number.isInteger(w) ? w : w.toFixed(1)}万`
+                }
+                return n.toLocaleString('zh-CN')
+            }
+        },
+        splitLine: {
+            lineStyle: { color: chartInk.grid, type: 'solid' }
+        },
+        axisLine: {
+            show: false
         },
         axisTick: {
             show: false,
@@ -135,26 +176,25 @@ const commonChartConfig = {
 // 移动端图表配置覆盖
 const mobileChartConfig = {
     grid: {
-        left: '3%',
-        right: '3%',
-        bottom: '15%',
-        top: '25%',
+        left: 4,
+        right: 8,
+        bottom: 4,
+        top: 40,
         containLabel: true
     },
     legend: {
-        bottom: 0,
-        top: 'auto',
+        top: 0,
         orient: 'horizontal',
         textStyle: {
-            fontSize: '11px'
+            fontSize: '10px'
         },
-        itemWidth: 8,
-        itemHeight: 8
+        itemWidth: 7,
+        itemHeight: 7
     },
     xAxis: {
         axisLabel: {
             fontSize: '10px',
-            margin: 4
+            margin: 6
         }
     }
 };
@@ -165,8 +205,11 @@ const pieChartCommonConfig = {
     tooltip: {
         trigger: 'item',
         formatter: '{b}: {c}元 ({d}%)',
+        backgroundColor: 'rgba(17, 24, 39, 0.92)',
+        borderWidth: 0,
         textStyle: {
-            fontSize: baseTextStyle.fontSize
+            fontSize: baseTextStyle.fontSize,
+            color: '#fff'
         },
         appendToBody: true
     },
@@ -184,25 +227,25 @@ const pieChartCommonConfig = {
             itemStyle: {
                 borderRadius: 4,
                 borderColor: '#fff',
-                borderWidth: 1
+                borderWidth: 2
             },
             label: {
                 ...pieSeriesCommon.label,
-                position: 'inside' // 内层标签在内部
+                position: 'inside'
             },
             labelLine: {
                 ...pieSeriesCommon.labelLine,
-                show: false // 移动端隐藏连接线
+                show: false
             }
         },
         // 外层饼图
         {
             ...pieSeriesCommon,
-            radius: ['40%', '60%'], // 外层二级分类环形
+            radius: ['40%', '60%'],
             type: 'pie',
             labelLine: {
                 ...pieSeriesCommon.labelLine,
-                show: true // 外层显示连接线
+                show: true
             }
         }
     ]
@@ -210,6 +253,7 @@ const pieChartCommonConfig = {
 
 export {
     baseTextStyle,
+    chartInk,
     commonAxisPointer,
     commonChartConfig,
     mobileChartConfig,

@@ -8,6 +8,15 @@ async function requireUser() {
 }
 
 /** 不做 getUser：列表页在 auth 守卫之后，直接按 RLS 读取 */
+export async function fetchHcmRecords() {
+  const { data, error } = await supabase
+    .from('hcm_salary_raw')
+    .select('year_month, raw_data, gross_pay, net_pay, source, fetched_at')
+    .order('year_month', { ascending: false })
+  if (error) throw error
+  return data || []
+}
+
 export async function fetchRecords() {
   const { data, error } = await supabase
     .from('salary_records')

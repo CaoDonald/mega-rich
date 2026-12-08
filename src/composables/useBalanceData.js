@@ -40,7 +40,6 @@ import {
   TrendingUpOutline,
   TrendingDownOutline,
   SettingsOutline,
-  CashOutline,
   CaretUpOutline,
   CaretDownOutline,
   HelpCircleOutline,
@@ -68,11 +67,11 @@ const getCellText = (row, col) => {
       const sub = subcategories.value.find(s => s.id === row.subcategory_id)
       return sub?.name || ''
     }
-    case 'amount': return `${row.amount >= 0 ? '+' : ''}${row.amount?.toFixed(2) || 0}元`
+    case 'amount': return `${row.amount >= 0 ? '+' : ''}${Math.abs(Number(row.amount) || 0).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}元`
     case 'record_date': return new Date(row.record_date).toLocaleDateString()
     case 'growth': {
       const v = parseFloat(row.growth || 0)
-      return `${v >= 0 ? '+' : ''}${Math.abs(v).toFixed(2)}元`
+      return `${v >= 0 ? '+' : ''}${Math.abs(v).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}元`
     }
     case 'growthRate': return `${parseFloat(row.growthRate || 0) >= 0 ? '+' : ''}${Math.abs(row.growthRate || 0).toFixed(2)}%`
     case 'yoyGrowthRate':
@@ -121,7 +120,7 @@ const importing = ref(false)
 const importResult = ref(null)
 
 // 图表状态
-const chartHeight = computed(() => isMobile.value ? '220px' : '350px')
+const chartHeight = computed(() => isMobile.value ? '220px' : '380px')
 const customChartMin = ref(null)
 const customChartMax = ref(null)
 const showCustomLimitsForm = ref(false)
@@ -241,7 +240,7 @@ const lineChartOption = computed(() => {
   const legendData = []
 
   // 定义颜色数组，用于不同的二级分类
-  const colors = ['#18a058', '#f53f3f', '#3b82f6', '#e2c044', '#8c52ff', '#ff7875', '#5cdbd3', '#ffa940', '#95de64', '#f7b801', '#722ed1', '#13c2c2', '#eb2f96', '#fa8c16', '#a0d911']
+  const colors = ['#E5484D', '#F28166', '#E0A03A', '#8C7BB5', '#5C87C7', '#0E9F6E', '#C77BA0', '#6BA3A0', '#A98B6B', '#7A8797', '#D96C6C', '#B29A57', '#8F7ED1', '#5FA36B', '#C98B5E']
   let colorIndex = 0
 
   // 为每个二级分类创建系列
@@ -360,7 +359,7 @@ const lineChartCategoryOption = computed(() => {
   const legendData = []
 
   // 定义颜色数组，用于不同的一级分类
-  const colors = ['#18a058', '#f53f3f', '#3b82f6', '#e2c044', '#8c52ff', '#ff7875', '#5cdbd3', '#ffa940', '#95de64', '#f7b801', '#722ed1', '#13c2c2', '#eb2f96', '#fa8c16', '#a0d911']
+  const colors = ['#E5484D', '#F28166', '#E0A03A', '#8C7BB5', '#5C87C7', '#0E9F6E', '#C77BA0', '#6BA3A0', '#A98B6B', '#7A8797', '#D96C6C', '#B29A57', '#8F7ED1', '#5FA36B', '#C98B5E']
   let colorIndex = 0
 
   // 为每个一级分类创建系列
@@ -539,6 +538,7 @@ const areaChartOption = computed(() => {
       text: '总金额变化'
     },
     tooltip: commonChartConfig.tooltip,
+    color: ['#E5484D', '#5C87C7'],
     legend: {
       ...commonChartConfig.legend,
       data: ['广义金额', '可支配金额'],
@@ -562,6 +562,13 @@ const areaChartOption = computed(() => {
         type: 'line',
         data: broadAmountData,
         smooth: true,
+        lineStyle: {
+          color: '#E5484D',
+          width: 2
+        },
+        itemStyle: {
+          color: '#E5484D'
+        },
         emphasis: {
           focus: 'series'
         },
@@ -573,8 +580,8 @@ const areaChartOption = computed(() => {
             x2: 0,
             y2: 1,
             colorStops: [
-              {offset: 0, color: 'rgba(59, 130, 246, 0.3)'},
-              {offset: 1, color: 'rgba(59, 130, 246, 0.05)'}
+              {offset: 0, color: 'rgba(229, 72, 77, 0.26)'},
+              {offset: 1, color: 'rgba(229, 72, 77, 0.02)'}
             ]
           }
         }
@@ -584,6 +591,13 @@ const areaChartOption = computed(() => {
         type: 'line',
         data: disposableAmountData,
         smooth: true,
+        lineStyle: {
+          color: '#5C87C7',
+          width: 2
+        },
+        itemStyle: {
+          color: '#5C87C7'
+        },
         emphasis: {
           focus: 'series'
         },
@@ -595,8 +609,8 @@ const areaChartOption = computed(() => {
             x2: 0,
             y2: 1,
             colorStops: [
-              {offset: 0, color: 'rgba(245, 63, 63, 0.3)'},
-              {offset: 1, color: 'rgba(245, 63, 63, 0.05)'}
+              {offset: 0, color: 'rgba(92, 135, 199, 0.22)'},
+              {offset: 1, color: 'rgba(92, 135, 199, 0.02)'}
             ]
           }
         }
@@ -693,6 +707,7 @@ const annualBarChartOption = computed(() => {
       text: '月度资金汇总',
     },
     tooltip: commonChartConfig.tooltip,
+    color: ['#E5484D', '#5C87C7'],
     legend: {
       ...commonChartConfig.legend,
       data: ['资产', '负债'],
@@ -713,6 +728,13 @@ const annualBarChartOption = computed(() => {
         type: 'line',
         data: positiveData,
         smooth: true,
+        lineStyle: {
+          color: '#E5484D',
+          width: 2
+        },
+        itemStyle: {
+          color: '#E5484D'
+        },
         emphasis: {
           focus: 'series'
         },
@@ -724,8 +746,8 @@ const annualBarChartOption = computed(() => {
             x2: 0,
             y2: 1,
             colorStops: [
-              {offset: 0, color: 'rgba(24, 160, 88, 0.3)'},
-              {offset: 1, color: 'rgba(24, 160, 88, 0.05)'}
+              {offset: 0, color: 'rgba(229, 72, 77, 0.26)'},
+              {offset: 1, color: 'rgba(229, 72, 77, 0.02)'}
             ]
           }
         }
@@ -735,6 +757,13 @@ const annualBarChartOption = computed(() => {
         type: 'line',
         data: negativeData,
         smooth: true,
+        lineStyle: {
+          color: '#5C87C7',
+          width: 2
+        },
+        itemStyle: {
+          color: '#5C87C7'
+        },
         emphasis: {
           focus: 'series'
         },
@@ -746,8 +775,8 @@ const annualBarChartOption = computed(() => {
             x2: 0,
             y2: 1,
             colorStops: [
-              {offset: 0, color: 'rgba(245, 63, 63, 0.3)'},
-              {offset: 1, color: 'rgba(245, 63, 63, 0.05)'}
+              {offset: 0, color: 'rgba(92, 135, 199, 0.22)'},
+              {offset: 1, color: 'rgba(92, 135, 199, 0.02)'}
             ]
           }
         }
@@ -863,28 +892,28 @@ const categoryOverviewChartOption = computed(() => {
         type: 'bar',
         stack: 'asset',
         data: rows.map(r => parseFloat(r.投资.toFixed(2))),
-        itemStyle: { color: '#f53f3f' }
+        itemStyle: { color: '#E5484D' }
       },
       {
         name: '存款',
         type: 'bar',
         stack: 'asset',
         data: rows.map(r => parseFloat(r.存款.toFixed(2))),
-        itemStyle: { color: '#ff7d00' }
+        itemStyle: { color: '#F28166' }
       },
       {
         name: '负债',
         type: 'bar',
         stack: 'liability',
         data: rows.map(r => parseFloat(Math.abs(r.负债).toFixed(2))),
-        itemStyle: { color: '#18a058' }
+        itemStyle: { color: '#0E9F6E' }
       },
       {
         name: '房贷',
         type: 'bar',
         stack: 'liability',
         data: rows.map(r => parseFloat(Math.abs(r.房贷).toFixed(2))),
-        itemStyle: { color: '#36cfc9' }
+        itemStyle: { color: '#5C87C7' }
       }
     ]
   }
@@ -1416,116 +1445,128 @@ const statsColumns = [
   {
     title: '日期',
     key: 'date',
-    width:  labelWidth,
+    minWidth: labelWidth,
     render(row) {
       return new Date(row.date).toLocaleDateString()
     }
   },
   {
     title: '广义金额',
-    key: 'broadAmount',
-    width: valueWidth,
-    render(row) {
-      const isPositive = row.broadAmount >= 0
-      return h('div', {
-        style: {
-          color: isPositive ? '#f53f3f' : '#18a058'
+    key: 'broadGroup',
+    children: [
+      {
+        title: '金额',
+        key: 'broadAmount',
+        minWidth: valueWidth,
+        render(row) {
+          const isPositive = row.broadAmount >= 0
+          return h('div', {
+            style: {
+              color: isPositive ? '#E5484D' : '#0E9F6E'
+            }
+          }, `${row.broadAmount > 0 ? '+' : row.broadAmount < 0 ? '−' : ''}${Math.abs(row.broadAmount).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}元`)
         }
-      }, `${isPositive ? '+' : ''}${row.broadAmount.toFixed(2)}元`)
-    }
-  },
-  {
-    title: '增长',
-    key: 'broadGrowth',
-    width: valueWidth,
-    render(row) {
-      const isPositive = row.broadGrowth >= 0
-      return h('div', {
-        style: {
-          color: isPositive ? '#f53f3f' : '#18a058'
+      },
+      {
+        title: '增长',
+        key: 'broadGrowth',
+        minWidth: valueWidth,
+        render(row) {
+          const isPositive = row.broadGrowth >= 0
+          return h('div', {
+            style: {
+              color: isPositive ? '#E5484D' : '#0E9F6E'
+            }
+          }, `${row.broadGrowth > 0 ? '+' : row.broadGrowth < 0 ? '−' : ''}${Math.abs(row.broadGrowth).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}元`)
         }
-      }, `${isPositive ? '+' : ''}${row.broadGrowth.toFixed(2)}元`)
-    }
-  },
-  {
-    title: '环比',
-    key: 'broadGrowthRate',
-    width: percentWidth,
-    render(row) {
-      const isPositive = row.broadGrowthRate >= 0
-      return h('div', {
-        style: {
-          color: isPositive ? '#f53f3f' : '#18a058'
+      },
+      {
+        title: '环比',
+        key: 'broadGrowthRate',
+        minWidth: percentWidth,
+        render(row) {
+          const isPositive = row.broadGrowthRate >= 0
+          return h('div', {
+            style: {
+              color: isPositive ? '#E5484D' : '#0E9F6E'
+            }
+          }, `${row.broadGrowthRate > 0 ? '+' : row.broadGrowthRate < 0 ? '−' : ''}${Math.abs(row.broadGrowthRate).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}%`)
         }
-      }, `${isPositive ? '+' : ''}${row.broadGrowthRate.toFixed(2)}%`)
-    }
-  },
-  {
-    title: '同比',
-    key: 'broadYoyGrowthRate',
-    width: percentWidth,
-    render(row) {
-      if (!row.hasYoy) return h('span', '-')
-      const isPositive = row.broadYoyGrowthRate >= 0
-      return h('div', {
-        style: {
-          color: isPositive ? '#f53f3f' : '#18a058'
+      },
+      {
+        title: '同比',
+        key: 'broadYoyGrowthRate',
+        minWidth: percentWidth,
+        render(row) {
+          if (!row.hasYoy) return h('span', '-')
+          const isPositive = row.broadYoyGrowthRate >= 0
+          return h('div', {
+            style: {
+              color: isPositive ? '#E5484D' : '#0E9F6E'
+            }
+          }, `${row.broadYoyGrowthRate > 0 ? '+' : row.broadYoyGrowthRate < 0 ? '−' : ''}${Math.abs(row.broadYoyGrowthRate).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}%`)
         }
-      }, `${isPositive ? '+' : ''}${row.broadYoyGrowthRate.toFixed(2)}%`)
-    }
+      }
+    ]
   },
   {
     title: '可支配金额',
-    key: 'disposableAmount',
-    width: valueWidth,
-    render(row) {
-      const isPositive = row.disposableAmount >= 0
-      return h('div', {
-        style: {
-          color: isPositive ? '#f53f3f' : '#18a058'
+    key: 'disposableGroup',
+    children: [
+      {
+        title: '金额',
+        key: 'disposableAmount',
+        minWidth: valueWidth,
+        render(row) {
+          const isPositive = row.disposableAmount >= 0
+          return h('div', {
+            style: {
+              color: isPositive ? '#E5484D' : '#0E9F6E'
+            }
+          }, `${row.disposableAmount > 0 ? '+' : row.disposableAmount < 0 ? '−' : ''}${Math.abs(row.disposableAmount).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}元`)
         }
-      }, `${isPositive ? '+' : ''}${row.disposableAmount.toFixed(2)}元`)
-    }
-  },
-  {
-    title: '增长',
-    key: 'disposableGrowth',
-    width: valueWidth,
-    render(row) {
-      const isPositive = row.disposableGrowth >= 0
-      return h('div', {
-        style: {
-          color: isPositive ? '#f53f3f' : '#18a058'
+      },
+      {
+        title: '增长',
+        key: 'disposableGrowth',
+        minWidth: valueWidth,
+        render(row) {
+          const isPositive = row.disposableGrowth >= 0
+          return h('div', {
+            style: {
+              color: isPositive ? '#E5484D' : '#0E9F6E'
+            }
+          }, `${row.disposableGrowth > 0 ? '+' : row.disposableGrowth < 0 ? '−' : ''}${Math.abs(row.disposableGrowth).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}元`)
         }
-      }, `${isPositive ? '+' : ''}${row.disposableGrowth.toFixed(2)}元`)
-    }
-  },
-  {
-    title: '环比',
-    key: 'disposableGrowthRate',
-    width: percentWidth,
-    render(row) {
-      const isPositive = row.disposableGrowthRate >= 0
-      return h('div', {
-        style: {
-          color: isPositive ? '#f53f3f' : '#18a058'
+      },
+      {
+        title: '环比',
+        key: 'disposableGrowthRate',
+        minWidth: percentWidth,
+        render(row) {
+          const isPositive = row.disposableGrowthRate >= 0
+          return h('div', {
+            style: {
+              color: isPositive ? '#E5484D' : '#0E9F6E'
+            }
+          }, `${row.disposableGrowthRate > 0 ? '+' : row.disposableGrowthRate < 0 ? '−' : ''}${Math.abs(row.disposableGrowthRate).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}%`)
         }
-      }, `${isPositive ? '+' : ''}${row.disposableGrowthRate.toFixed(2)}%`)
-    }
-  },
-  {
-    title: '同比',
-    key: 'disposableYoyGrowthRate',
-    width: percentWidth,
-    render(row) {
-      if (!row.hasYoy) return h('span', '-')
-      const isPositive = row.disposableYoyGrowthRate >= 0
-      return h('div', {
-        style: {
-          color: isPositive ? '#f53f3f' : '#18a058'
+      },
+      {
+        title: '同比',
+        key: 'disposableYoyGrowthRate',
+        minWidth: percentWidth,
+        render(row) {
+          if (!row.hasYoy) return h('span', '-')
+          const isPositive = row.disposableYoyGrowthRate >= 0
+          return h('div', {
+            style: {
+              color: isPositive ? '#E5484D' : '#0E9F6E'
+            }
+          }, `${row.disposableYoyGrowthRate > 0 ? '+' : row.disposableYoyGrowthRate < 0 ? '−' : ''}${Math.abs(row.disposableYoyGrowthRate).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}%`)
         }
-      }, `${isPositive ? '+' : ''}${row.disposableYoyGrowthRate.toFixed(2)}%`)
-    }
+      }
+    ]
   }
 ]
 
@@ -1679,7 +1720,7 @@ const columns = [
   {
     title: '一级分类',
     key: 'category',
-    width:  labelWidth,
+    minWidth: labelWidth,
     render(row) {
       const subcategory = subcategories.value.find(s => s.id === row.subcategory_id)
       if (!subcategory) return ''
@@ -1690,7 +1731,7 @@ const columns = [
   {
     title: '二级分类',
     key: 'subcategory',
-    width:  labelWidth,
+    minWidth: labelWidth,
     render(row) {
       const subcategory = subcategories.value.find(s => s.id === row.subcategory_id)
       return subcategory?.name || ''
@@ -1699,28 +1740,22 @@ const columns = [
   {
     title: '金额',
     key: 'amount',
-    width: valueWidth,
+    minWidth: valueWidth,
     render(row) {
       const isPositive = row.amount >= 0
-      return h('div', {
+      const prefix = row.amount > 0 ? '+' : ''
+      return h('span', {
         style: {
-          display: 'flex',
-          alignItems: 'center',
-          gap: '5px',
-          color: isPositive ? '#f53f3f' : '#18a058'
+          color: isPositive ? '#E5484D' : '#0E9F6E',
+          fontVariantNumeric: 'tabular-nums'
         }
-      }, [
-        h(NIcon, null, {
-          default: () => isPositive ? h(CashOutline) : h(CashOutline)
-        }),
-        `${isPositive ? '+' : ''}${row.amount.toFixed(2)}元`
-      ])
+      }, `${prefix}${Math.abs(row.amount).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}元`)
     }
   },
   {
     title: '记录日期',
     key: 'record_date',
-    width:  labelWidth,
+    minWidth: labelWidth,
     render(row) {
       return new Date(row.record_date).toLocaleDateString()
     }
@@ -1728,17 +1763,17 @@ const columns = [
   {
     title: '增长',
     key: 'growth',
-    width: valueWidth,
+    minWidth: valueWidth,
     render(row) {
       const value = parseFloat(row.growth || 0)
       const isNegative = value < 0
-      const displayValue = Math.abs(value).toFixed(2)
+      const displayValue = `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`
       const icon = isNegative ?
-          h(NIcon, {size: 14, color: '#18a058'}, {default: () => h(CaretDownOutline)}) :
-          h(NIcon, {size: 14, color: '#f53f3f'}, {default: () => h(CaretUpOutline)})
+          h(NIcon, {size: 14, color: '#0E9F6E'}, {default: () => h(CaretDownOutline)}) :
+          h(NIcon, {size: 14, color: '#E5484D'}, {default: () => h(CaretUpOutline)})
       return h('div', {
         class: 'growth-item',
-        style: {color: isNegative ? '#18a058' : '#f53f3f'}
+        style: {color: isNegative ? '#0E9F6E' : '#E5484D'}
       }, [icon, ` ${displayValue}元`])
     }
   },
@@ -1749,13 +1784,13 @@ const columns = [
     render(row) {
       const value = parseFloat(row.growthRate || 0)
       const isNegative = value < 0
-      const displayValue = Math.abs(value).toFixed(2)
+      const displayValue = `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`
       const icon = isNegative ?
-          h(NIcon, {size: 14, color: '#18a058'}, {default: () => h(CaretDownOutline)}) :
-          h(NIcon, {size: 14, color: '#f53f3f'}, {default: () => h(CaretUpOutline)})
+          h(NIcon, {size: 14, color: '#0E9F6E'}, {default: () => h(CaretDownOutline)}) :
+          h(NIcon, {size: 14, color: '#E5484D'}, {default: () => h(CaretUpOutline)})
       return h('div', {
         class: 'growth-item',
-        style: {color: isNegative ? '#18a058' : '#f53f3f'}
+        style: {color: isNegative ? '#0E9F6E' : '#E5484D'}
       }, [icon, ` ${displayValue}%`])
     }
   },
@@ -1767,20 +1802,20 @@ const columns = [
       if (!row.hasYoy) return h('span', '-')
       const value = parseFloat(row.yoyGrowthRate || 0)
       const isNegative = value < 0
-      const displayValue = Math.abs(value).toFixed(2)
+      const displayValue = `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`
       const icon = isNegative ?
-          h(NIcon, {size: 14, color: '#18a058'}, {default: () => h(CaretDownOutline)}) :
-          h(NIcon, {size: 14, color: '#f53f3f'}, {default: () => h(CaretUpOutline)})
+          h(NIcon, {size: 14, color: '#0E9F6E'}, {default: () => h(CaretDownOutline)}) :
+          h(NIcon, {size: 14, color: '#E5484D'}, {default: () => h(CaretUpOutline)})
       return h('div', {
         class: 'growth-item',
-        style: {color: isNegative ? '#18a058' : '#f53f3f'}
+        style: {color: isNegative ? '#0E9F6E' : '#E5484D'}
       }, [icon, ` ${displayValue}%`])
     }
   },
   {
     title: '',
     key: 'actions',
-    width:  labelWidth,
+    minWidth: labelWidth,
     render(row) {
       return h('div', {class: 'actions-cell'}, [
         // 查看图标按钮

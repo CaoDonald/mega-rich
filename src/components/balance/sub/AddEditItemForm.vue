@@ -143,84 +143,29 @@ const handleCancel = () => {
 
 <style scoped>
 .form-container {
-  max-width: 500px;
+  max-width: 460px;
   margin: 0 auto;
+  padding-top: 4px;
 }
 
 :deep(.n-form-item) {
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 :deep(.n-form-item-label) {
-  font-weight: 600;
-  color: var(--custom-color);
-  font-size: 0.95rem;
-}
-
-:deep(.n-select),
-:deep(.n-input-number),
-:deep(.n-date-picker),
-:deep(.n-input) {
-  transition: all 0.3s ease;
-  border-radius: var(--custom-border-radius);
-  border: var(--custom-border);
-}
-
-:deep(.n-select:hover),
-:deep(.n-input-number:hover),
-:deep(.n-date-picker:hover),
-:deep(.n-input:hover) {
-  border-color: var(--color-brand);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand) 12%, transparent);
-}
-
-:deep(.n-select:focus),
-:deep(.n-input-number:focus),
-:deep(.n-date-picker:focus),
-:deep(.n-input:focus) {
-  border-color: var(--color-brand);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand) 20%, transparent);
-}
-
-:deep(.n-select-dropdown),
-:deep(.n-date-picker-dropdown) {
-  border-radius: var(--custom-border-radius);
-  box-shadow: var(--custom-box-shadow);
+  font-weight: 500;
+  color: var(--color-text);
+  font-size: 13px;
+  padding-bottom: 6px;
 }
 
 .form-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 15px;
-  margin-top: 25px;
-  padding-top: 20px;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
   border-top: 1px solid var(--color-border);
-}
-
-.form-actions :deep(.n-button) {
-  transition: all 0.3s ease;
-  border-radius: var(--custom-border-radius);
-  font-weight: 500;
-  padding: 8px 16px;
-}
-
-.form-actions :deep(.n-button:hover) {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-}
-
-.form-actions :deep(.n-button:active) {
-  transform: translateY(0);
-}
-
-.form-actions :deep(.n-button--primary) {
-  background-color: var(--custom-color-brand);
-  border-color: var(--custom-color-brand);
-}
-
-.form-actions :deep(.n-button--primary:hover) {
-  background-color: var(--custom-color-brand-hover);
-  border-color: var(--custom-color-brand-hover);
 }
 
 .category-select-container {

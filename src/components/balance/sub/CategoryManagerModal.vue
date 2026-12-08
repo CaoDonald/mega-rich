@@ -457,89 +457,60 @@ const resetSecondaryCategoryForm = () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .section-header h3 {
   margin: 0;
-  font-size: 1.2rem;
-  color: var(--custom-color);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
 }
 
 .primary-category-filter {
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   max-width: 200px;
 }
 
 .actions-cell {
   display: flex;
-  gap: 8px;
+  gap: 4px;
   justify-content: center;
 }
 
-:deep(.n-button) {
-  transition: all 0.3s ease;
-  border-radius: var(--custom-border-radius);
-  font-weight: 500;
-}
-
-:deep(.n-button:hover) {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-}
-
-:deep(.n-button:active) {
-  transform: translateY(0);
-}
-
-:deep(.n-button--primary) {
-  background-color: var(--custom-color-brand);
-  border-color: var(--custom-color-brand);
-}
-
-:deep(.n-button--primary:hover) {
-  background-color: var(--custom-color-brand-hover);
-  border-color: var(--custom-color-brand-hover);
-}
-
-:deep(.n-data-table-thead) {
-  background-color: rgba(255, 255, 255, 0.08);
-}
-
 :deep(.n-data-table-thead-th) {
-  font-weight: 600;
-  color: var(--custom-color);
-  padding: 12px 16px;
-  border-bottom: 2px solid var(--custom-color-secondary);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-card);
 }
 
 :deep(.n-data-table-tbody-td) {
-  padding: 12px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-border);
 }
 
-:deep(.n-data-table-tbody-tr:hover) {
-  background-color: rgba(255, 255, 255, 0.05);
-  transition: background-color 0.2s ease;
+:deep(.n-data-table-tbody-tr:hover td) {
+  background-color: var(--color-bg-soft);
 }
 
 .form-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 15px;
-  margin-top: 25px;
-  padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
 }
 
 .delete-confirm-content {
-  padding: 20px 0;
+  padding: 8px 0;
 }
 
 .category-info {
-  color: var(--custom-color-secondary);
+  color: var(--color-text-secondary);
   margin: 8px 0;
-  font-size: 0.9rem;
+  font-size: 13px;
 }
-
 </style>

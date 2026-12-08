@@ -100,130 +100,7 @@ onMounted(async () => {
 </template>
 
 <style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  background-color: var(--color-bg-page);
-  color: var(--color-text);
-  font-size: 16px;
-  line-height: 1.5;
-  /* 移动端滚动优化 */
-  -webkit-overflow-scrolling: touch;
-  /* 安全区域适配 */
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-/* 全局响应式容器样式 */
-.container {
-  max-width: 100%;
-  margin: 0 auto;
-  padding: 0 15px;
-}
-
-/* 防止内容溢出 */
-img, video, canvas, svg {
-  max-width: 100%;
-  height: auto;
-}
-
-/* 响应式字体大小 */
-@media (max-width: 768px) {
-  body {
-    font-size: 14px;
-  }
-
-  h1 {
-    font-size: 1.8rem;
-  }
-
-  h2 {
-    font-size: 1.5rem;
-  }
-
-  h3 {
-    font-size: 1.3rem;
-  }
-
-  h4 {
-    font-size: 1.1rem;
-  }
-}
-
-@media (max-width: 480px) {
-  body {
-    font-size: 13px;
-  }
-
-  h1 {
-    font-size: 1.5rem;
-  }
-
-  h2 {
-    font-size: 1.3rem;
-  }
-
-  h3 {
-    font-size: 1.1rem;
-  }
-
-  h4 {
-    font-size: 1rem;
-  }
-}
-
-/* 色板变量由 styles/tokens.js 注入，这里只保留布局变量 */
-:root {
-  --tab-bar-height: 56px;
-  --header-height: 64px;
-}
-
-/* 确保所有组件都有合适的盒模型 */
-* {
-  box-sizing: border-box;
-}
-
-/* 移动端触摸优化 */
-button, a, input, select, textarea {
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* 消除移动端 300ms 点击延迟 */
-a, button, input[type="button"], input[type="submit"] {
-  touch-action: manipulation;
-}
-
-/* 最小触摸区域 44x44px */
-.n-button, button, a.nav-link, .tab-item {
-  min-height: 44px;
-  min-width: 44px;
-}
-
-/* 滚动条样式优化 */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #c1c1c1;
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #a8a8a8;
-}
-
-/* 全屏弹窗样式（移动端） */
+/* 全局基础样式见 src/style.css；这里只保留布局辅助类 */
 .mobile-fullscreen-modal {
   border-radius: 0 !important;
 }
@@ -233,10 +110,9 @@ a, button, input[type="button"], input[type="submit"] {
   min-height: 100vh;
 }
 
-/* 移动端内容区底部留白（给 TabBar 留空间） */
 @media (max-width: 768px) {
   .mobile-content-wrapper {
-    padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px) + 10px);
+    padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px) + 12px);
   }
 }
 </style>

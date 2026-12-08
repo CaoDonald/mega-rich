@@ -1,44 +1,31 @@
 <template>
-  <div class="balance-container">
-    <h2>结余管理</h2>
+  <div class="balance-container page-shell">
+    <header class="page-header">
+      <div class="page-heading">
+        <h1>结余管理</h1>
+        <p>收支明细、趋势与资产结构</p>
+      </div>
+      <div class="action-buttons">
+        <n-button type="primary" size="small" @click="showAddItemModal = true">
+          <template #icon><n-icon><AddOutline/></n-icon></template>
+          新增资金条目
+        </n-button>
+        <n-button size="small" secondary @click="showBatchImportModal = true">
+          <template #icon><n-icon><CloudUploadOutline/></n-icon></template>
+          批量导入
+        </n-button>
+        <n-button size="small" secondary @click="showCategoryManagerModal = true">
+          <template #icon><n-icon><ListOutline/></n-icon></template>
+          管理分类
+        </n-button>
+        <n-button size="small" quaternary @click="refreshData">
+          <template #icon><n-icon><RefreshOutline/></n-icon></template>
+          刷新
+        </n-button>
+      </div>
+    </header>
 
-    <!-- 操作按钮 -->
-    <div class="action-buttons">
-      <n-button type="primary" @click="showAddItemModal = true">
-        <template #icon>
-          <n-icon>
-            <AddOutline/>
-          </n-icon>
-        </template>
-        新增资金条目
-      </n-button>
-      <n-button type="primary" @click="showBatchImportModal = true">
-        <template #icon>
-          <n-icon>
-            <CloudUploadOutline/>
-          </n-icon>
-        </template>
-        批量导入
-      </n-button>
-      <n-button @click="showCategoryManagerModal = true">
-        <template #icon>
-          <n-icon>
-            <ListOutline/>
-          </n-icon>
-        </template>
-        管理分类
-      </n-button>
-      <n-button @click="refreshData">
-        <template #icon>
-          <n-icon>
-            <RefreshOutline/>
-          </n-icon>
-        </template>
-        刷新数据
-      </n-button>
-    </div>
-
-    <!-- 数据筛选 -->
+    <!-- 筛选 -->
     <div class="filter-section">
       <n-select
           clearable
@@ -65,352 +52,264 @@
       />
     </div>
 
-    <!-- 资金条目列表 -->
-    <div class="items-list">
-      <n-card size="small">
-        <card-list-view
-            size="small"
-            :columns="columns"
-            :data="itemsWithGrowthStats"
-            :pagination="{...pagination,pageSize:20}"
-            :loading="loading"
-            :row-key="row => row.id"
-            :get-cell-text="getCellText"
-        >
-          <template #actions="{ row }">
-            <div class="card-action-btns">
-              <div class="icon-btn icon-btn-primary" @click="handleViewItem(row)" title="查看">
-                <n-icon :size="18"><EyeOutline /></n-icon>
-              </div>
-              <div class="icon-btn icon-btn-info" @click="handleEditItem(row)" title="编辑">
-                <n-icon :size="18"><CreateOutline /></n-icon>
-              </div>
-              <div class="icon-btn icon-btn-error" @click="handleDeleteItem(row)" title="删除">
-                <n-icon :size="18"><TrashOutline /></n-icon>
-              </div>
-            </div>
-          </template>
-        </card-list-view>
-      </n-card>
+    <!-- 指标行 -->
+    <section class="metrics" style="--metric-cols: 4">
+      <div class="metric">
+        <span class="metric-label">广义金额</span>
+        <strong class="metric-value">{{ money(latestMonthStats.broadAmount) }}</strong>
+        <span class="metric-sub">当月全部金额之和</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">广义增长</span>
+        <strong class="metric-value" :class="latestMonthStats.broadGrowth >= 0 ? 'is-up' : 'is-down'">
+          {{ signed(latestMonthStats.broadGrowth) }}
+        </strong>
+        <span class="metric-sub">较上月金额变化</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">广义环比</span>
+        <strong class="metric-value" :class="latestMonthStats.broadGrowthRate >= 0 ? 'is-up' : 'is-down'">
+          {{ pct(latestMonthStats.broadGrowthRate) }}
+        </strong>
+        <span class="metric-sub">较上月比例</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">广义同比</span>
+        <strong class="metric-value" :class="latestMonthStats.broadYoyGrowthRate >= 0 ? 'is-up' : 'is-down'">
+          {{ pct(latestMonthStats.broadYoyGrowthRate) }}
+        </strong>
+        <span class="metric-sub">较去年同月比例</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">可支配金额</span>
+        <strong class="metric-value">{{ money(latestMonthStats.disposableAmount) }}</strong>
+        <span class="metric-sub">广义金额扣除房贷</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">可支配增长</span>
+        <strong class="metric-value" :class="latestMonthStats.disposableGrowth >= 0 ? 'is-up' : 'is-down'">
+          {{ signed(latestMonthStats.disposableGrowth) }}
+        </strong>
+        <span class="metric-sub">较上月金额变化</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">可支配环比</span>
+        <strong class="metric-value" :class="latestMonthStats.disposableGrowthRate >= 0 ? 'is-up' : 'is-down'">
+          {{ pct(latestMonthStats.disposableGrowthRate) }}
+        </strong>
+        <span class="metric-sub">较上月比例</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">可支配同比</span>
+        <strong class="metric-value" :class="latestMonthStats.disposableYoyGrowthRate >= 0 ? 'is-up' : 'is-down'">
+          {{ pct(latestMonthStats.disposableYoyGrowthRate) }}
+        </strong>
+        <span class="metric-sub">较去年同月比例</span>
+      </div>
+    </section>
+
+    <!-- 异常提醒 -->
+    <div v-if="anomalyAlerts.length" class="anomaly-alerts">
+      <n-alert
+          v-for="alert in anomalyAlerts"
+          :key="alert.label"
+          type="warning"
+          :title="alert.message"
+          show-icon
+      />
     </div>
 
-    <!-- 统计信息 -->
-    <div class="statistics-section">
-      <n-card size="small">
-        <div class="statistics-header">
-          <h3>统计信息</h3>
-          <n-popover trigger="hover" placement="bottom-end">
-            <template #trigger>
-              <button type="button" class="statistics-help-button" aria-label="查看计算规则">
-                <n-icon>
-                  <HelpCircleOutline/>
-                </n-icon>
-              </button>
-            </template>
-            <div class="statistics-help-content">
-
-
-              <div class="statistics-help-title">计算规则</div>
-              <div class="statistics-help-item">
-                <span class="statistics-help-label">广义金额</span>
-                <span>当月所有金额之和。</span>
-              </div>
-              <div class="statistics-help-item">
-                <span class="statistics-help-label">可支配金额</span>
-                <span>广义金额减去一级分类为“房贷”的金额。</span>
-              </div>
-              <div class="statistics-help-item">
-                <span class="statistics-help-label">增长</span>
-                <span>当前月份金额减去上月金额。</span>
-              </div>
-              <div class="statistics-help-item">
-                <span class="statistics-help-label">环比</span>
-                <span>增长额除以上月金额绝对值。</span>
-              </div>
-              <div class="statistics-help-item">
-                <span class="statistics-help-label">同比</span>
-                <span>当前月份金额相较去年同月的变化比例。</span>
-              </div>
+    <!-- 资金条目 -->
+    <section class="panel items-panel">
+      <div class="panel-head">
+        <div class="panel-title">
+          <h2>资金条目</h2>
+          <span>{{ itemsWithGrowthStats.length }} 条记录 · 按时间倒序</span>
+        </div>
+        <n-popover trigger="hover" placement="bottom-end">
+          <template #trigger>
+            <button type="button" class="statistics-help-button" aria-label="查看计算规则">
+              <n-icon><HelpCircleOutline/></n-icon>
+            </button>
+          </template>
+          <div class="statistics-help-content">
+            <div class="statistics-help-title">计算规则</div>
+            <div class="statistics-help-item">
+              <span class="statistics-help-label">广义金额</span>
+              <span>当月所有金额之和。</span>
             </div>
-          </n-popover>
-        </div>
-        <div class="stats-grid">
-          <div class="stat-item">
-            <n-statistic label="广义金额" :value="latestMonthStats.broadAmount">
-              <template #suffix>
-                元
-              </template>
-            </n-statistic>
+            <div class="statistics-help-item">
+              <span class="statistics-help-label">可支配金额</span>
+              <span>广义金额减去一级分类为「房贷」的金额。</span>
+            </div>
+            <div class="statistics-help-item">
+              <span class="statistics-help-label">增长</span>
+              <span>当前月份金额减去上月金额。</span>
+            </div>
+            <div class="statistics-help-item">
+              <span class="statistics-help-label">环比</span>
+              <span>增长额除以上月金额绝对值。</span>
+            </div>
+            <div class="statistics-help-item">
+              <span class="statistics-help-label">同比</span>
+              <span>当前月份金额相较去年同月的变化比例。</span>
+            </div>
           </div>
-          <div class="stat-item">
-            <n-statistic label="可支配金额" :value="latestMonthStats.disposableAmount">
-              <template #suffix>
-                元
-              </template>
-            </n-statistic>
+        </n-popover>
+      </div>
+
+      <card-list-view
+          size="small"
+          :columns="columns"
+          :data="itemsWithGrowthStats"
+          :pagination="{...pagination,pageSize:20}"
+          :loading="loading"
+          :row-key="row => row.id"
+          :get-cell-text="getCellText"
+      >
+        <template #actions="{ row }">
+          <div class="card-action-btns">
+            <button type="button" class="icon-btn icon-btn-primary" aria-label="查看条目" @click="handleViewItem(row)" title="查看">
+              <n-icon :size="17"><EyeOutline /></n-icon>
+            </button>
+            <button type="button" class="icon-btn icon-btn-info" aria-label="编辑条目" @click="handleEditItem(row)" title="编辑">
+              <n-icon :size="17"><CreateOutline /></n-icon>
+            </button>
+            <button type="button" class="icon-btn icon-btn-error" aria-label="删除条目" @click="handleDeleteItem(row)" title="删除">
+              <n-icon :size="17"><TrashOutline /></n-icon>
+            </button>
           </div>
-          <div class="stat-item">
-            <n-statistic
-                label="广义金额增长"
-                :value="latestMonthStats.broadGrowth"
-                suffix="元"
-                :value-style="{ color: latestMonthStats.broadGrowth >= 0 ? 'var(--color-up)' : 'var(--color-down)' }"
-            >
-              <template #prefix>
-                <n-icon v-if="latestMonthStats.broadGrowth > 0">
-                  <TrendingUpOutline/>
-                </n-icon>
-                <n-icon v-else-if="latestMonthStats.broadGrowth < 0">
-                  <TrendingDownOutline/>
-                </n-icon>
-              </template>
-              <template #suffix>
-                元
-              </template>
-            </n-statistic>
-          </div>
-          <div class="stat-item">
-            <n-statistic
-                label="广义金额环比"
-                :value="latestMonthStats.broadGrowthRate"
-                :value-style="{ color: latestMonthStats.broadGrowthRate >= 0 ? 'var(--color-up)' : 'var(--color-down)' }"
-            >
-              <template #prefix>
-                <n-icon v-if="latestMonthStats.broadGrowthRate > 0">
-                  <TrendingUpOutline/>
-                </n-icon>
-                <n-icon v-else-if="latestMonthStats.broadGrowthRate < 0">
-                  <TrendingDownOutline/>
-                </n-icon>
-              </template>
-              <template #suffix>
-                %
-              </template>
-            </n-statistic>
-          </div>
-          <div class="stat-item">
-            <n-statistic
-                label="广义金额同比"
-                :value="latestMonthStats.broadYoyGrowthRate"
-                :value-style="{ color: latestMonthStats.broadYoyGrowthRate >= 0 ? 'var(--color-up)' : 'var(--color-down)' }"
-            >
-              <template #prefix>
-                <n-icon v-if="latestMonthStats.broadYoyGrowthRate > 0">
-                  <TrendingUpOutline/>
-                </n-icon>
-                <n-icon v-else-if="latestMonthStats.broadYoyGrowthRate < 0">
-                  <TrendingDownOutline/>
-                </n-icon>
-              </template>
-              <template #suffix>
-                %
-              </template>
-            </n-statistic>
-          </div>
-          <div class="stat-item">
-            <n-statistic
-                label="可支配金额增长"
-                :value="latestMonthStats.disposableGrowth"
-                suffix="元"
-                :value-style="{ color: latestMonthStats.disposableGrowth >= 0 ? 'var(--color-up)' : 'var(--color-down)' }"
-            >
-              <template #prefix>
-                <n-icon v-if="latestMonthStats.disposableGrowth > 0">
-                  <TrendingUpOutline/>
-                </n-icon>
-                <n-icon v-else-if="latestMonthStats.disposableGrowth < 0">
-                  <TrendingDownOutline/>
-                </n-icon>
-              </template>
-              <template #suffix>
-                元
-              </template>
-            </n-statistic>
-          </div>
-          <div class="stat-item">
-            <n-statistic
-                label="可支配金额环比"
-                :value="latestMonthStats.disposableGrowthRate"
-                suffix="%"
-                :value-style="{ color: latestMonthStats.disposableGrowthRate >= 0 ? 'var(--color-up)' : 'var(--color-down)' }"
-            >
-              <template #prefix>
-                <n-icon v-if="latestMonthStats.disposableGrowthRate > 0">
-                  <TrendingUpOutline/>
-                </n-icon>
-                <n-icon v-else-if="latestMonthStats.disposableGrowthRate < 0">
-                  <TrendingDownOutline/>
-                </n-icon>
-              </template>
-              <template #suffix>
-                %
-              </template>
-            </n-statistic>
-          </div>
-          <div class="stat-item">
-            <n-statistic
-                label="可支配金额同比"
-                :value="latestMonthStats.disposableYoyGrowthRate"
-                :value-style="{ color: latestMonthStats.disposableYoyGrowthRate >= 0 ? 'var(--color-up)' : 'var(--color-down)' }"
-            >
-              <template #prefix>
-                <n-icon v-if="latestMonthStats.disposableYoyGrowthRate > 0">
-                  <TrendingUpOutline/>
-                </n-icon>
-                <n-icon v-else-if="latestMonthStats.disposableYoyGrowthRate < 0">
-                  <TrendingDownOutline/>
-                </n-icon>
-              </template>
-              <template #suffix>
-                %
-              </template>
-            </n-statistic>
-          </div>
-        </div>
-        <div v-if="anomalyAlerts.length" class="anomaly-alerts">
-          <n-alert
-              v-for="alert in anomalyAlerts"
-              :key="alert.label"
-              :type="alert.type === 'up' ? 'warning' : 'info'"
-              :title="alert.message"
-              show-icon
+        </template>
+      </card-list-view>
+    </section>
+
+    <!-- 分析区：Tab 切换 + 图表网格 -->
+    <section class="panel analytics-panel">
+      <div class="panel-head analytics-head">
+        <nav class="view-tabs">
+          <button type="button" :class="{ active: chartTab === 'trend' }" @click="chartTab = 'trend'">趋势分析</button>
+          <button type="button" :class="{ active: chartTab === 'structure' }" @click="chartTab = 'structure'">资产结构</button>
+        </nav>
+      </div>
+
+      <div v-if="chartTab === 'trend'" class="analytics-grid">
+        <div class="chart-cell chart-span-2">
+          <div class="chart-cell-title">月度金额汇总</div>
+          <div class="chart-cell-sub">按月份汇总的广义金额与可支配金额</div>
+          <card-list-view
+              size="small"
+              :columns="statsColumns"
+              :data="dateGroupedStats"
+              :pagination="pagination"
+              :row-key="row => row.date"
+              :loading="loading"
+              :get-cell-text="getCellText"
           />
         </div>
-      </n-card>
-    </div>
 
-    <!-- 广义金额和可支配金额表格 -->
-    <div class="items-list">
-      <n-card size="small">
-        <card-list-view
-            size="small"
-            :columns="statsColumns"
-            :data="dateGroupedStats"
-            :pagination="pagination"
-            :row-key="row => row.date"
-            :loading="loading"
-            :get-cell-text="getCellText"
-        />
-      </n-card>
-    </div>
-
-    <!-- 折线图 -->
-    <div class="items-list">
-      <n-card size="small">
-        <v-chart
-            :option="lineChartOption"
-            :style="{ height: chartHeight, width: '100%' }"
-            @click="handleChartClick"
-        />
-      </n-card>
-    </div>
-
-    <!-- 一级分类资金变化趋势 -->
-    <div class="items-list">
-      <n-card size="small">
-        <v-chart
-            :option="lineChartCategoryOption"
-            :style="{ height: chartHeight, width: '100%' }"
-            @click="handleChartClick"
-        />
-      </n-card>
-    </div>
-
-    <!-- 面积图 -->
-    <div class="items-list">
-      <n-card size="small">
-        <v-chart
-            :option="areaChartOption"
-            :style="{ height: chartHeight, width: '100%' }"
-            @click="handleChartClick"
-        />
-      </n-card>
-    </div>
-
-    <!-- 年度汇总柱状图 -->
-    <div class="items-list">
-      <n-card size="small">
-        <v-chart
-            :option="annualBarChartOption"
-            :style="{ height: chartHeight, width: '100%' }"
-            @click="handleChartClick"
-        />
-      </n-card>
-    </div>
-
-    <!-- 数据占比卡片 -->
-    <div class="items-list">
-      <n-card size="small">
-        <div class="pie-charts-container">
-          <!-- 资产占比饼图 -->
-          <div class="pie-chart-wrapper">
-            <!--            <n-skeleton v-if="loading" animated text :rows="5" style="height: 250px; width: 100%;" /> -->
-            <v-chart
-                :option="assetPieOption"
-                :style="{ height: '300px', width: '100%' }"
-            />
-          </div>
-
-          <!-- 负债占比饼图 -->
-          <div class="pie-chart-wrapper">
-            <!--            <n-skeleton v-if="loading" animated text :rows="5" style="height: 250px; width: 100%;"/>-->
-            <v-chart
-                :option="liabilityPieOption"
-                :style="{ height: '300px', width: '100%' }"
-            />
-          </div>
+        <div class="chart-cell">
+          <div class="chart-cell-title">二级分类资金趋势</div>
+          <div class="chart-cell-sub">各二级分类的月度金额变化</div>
+          <v-chart
+              :option="lineChartOption"
+              :style="{ height: chartHeight, width: '100%' }"
+              @click="handleChartClick"
+          />
         </div>
-      </n-card>
-    </div>
 
-    <!-- 投资/存款/负债 对比柱状图 -->
-    <div class="items-list">
-      <n-card size="small">
-        <div class="chart-header">
-          <h3>投资 / 存款 / 负债 / 房贷</h3>
-          <n-popover trigger="hover" placement="bottom-end">
-            <template #trigger>
-              <button type="button" class="statistics-help-button" aria-label="查看计算规则">
-                <n-icon>
-                  <HelpCircleOutline/>
-                </n-icon>
-              </button>
-            </template>
-            <div class="statistics-help-content">
-              <div class="statistics-help-title">计算规则</div>
-              <div class="statistics-help-item">
-                <span class="statistics-help-label">投资</span>
-                <span>一级分类为「股市」「基金」「期货」的条目，按金额原值计入。</span>
-                <span class="statistics-help-stat">平均值 {{ categoryOverviewStats.投资.avg }} 元，较上月 {{ categoryOverviewStats.投资.change >= 0 ? '+' : '' }}{{ categoryOverviewStats.投资.change }} 元</span>
-              </div>
-              <div class="statistics-help-item">
-                <span class="statistics-help-label">存款</span>
-                <span>扣除投资、负债、房贷后剩余的正数金额，不含公积金。</span>
-                <span class="statistics-help-stat">平均值 {{ categoryOverviewStats.存款.avg }} 元，较上月 {{ categoryOverviewStats.存款.change >= 0 ? '+' : '' }}{{ categoryOverviewStats.存款.change }} 元</span>
-              </div>
-              <div class="statistics-help-item">
-                <span class="statistics-help-label">负债</span>
-                <span>金额为负的条目（不含房贷，如信用卡、花呗）。</span>
-                <span class="statistics-help-stat">平均值 {{ categoryOverviewStats.负债.avg }} 元，较上月 {{ categoryOverviewStats.负债.change >= 0 ? '+' : '' }}{{ categoryOverviewStats.负债.change }} 元</span>
-              </div>
-              <div class="statistics-help-item">
-                <span class="statistics-help-label">房贷</span>
-                <span>一级分类为「房贷」的条目（贷款，不含公积金）。</span>
-                <span class="statistics-help-stat">平均值 {{ categoryOverviewStats.房贷.avg }} 元，较上月 {{ categoryOverviewStats.房贷.change >= 0 ? '+' : '' }}{{ categoryOverviewStats.房贷.change }} 元</span>
-              </div>
-              <div class="statistics-help-item">
-                <span class="statistics-help-label">叠加规则</span>
-                <span>投资与存款叠加为一列，负债与房贷取绝对值后叠加为另一列。</span>
-              </div>
-            </div>
-          </n-popover>
+        <div class="chart-cell">
+          <div class="chart-cell-title">一级分类资金趋势</div>
+          <div class="chart-cell-sub">存款、股市、互联网等大类走势</div>
+          <v-chart
+              :option="lineChartCategoryOption"
+              :style="{ height: chartHeight, width: '100%' }"
+              @click="handleChartClick"
+          />
         </div>
-        <v-chart
-            :option="categoryOverviewChartOption"
-            :style="{ height: chartHeight, width: '100%' }"
-        />
-      </n-card>
-    </div>
+
+        <div class="chart-cell">
+          <div class="chart-cell-title">广义 / 可支配金额走势</div>
+          <div class="chart-cell-sub">剔除房贷后的可支配变化</div>
+          <v-chart
+              :option="areaChartOption"
+              :style="{ height: chartHeight, width: '100%' }"
+              @click="handleChartClick"
+          />
+        </div>
+
+        <div class="chart-cell">
+          <div class="chart-cell-title">资产与负债</div>
+          <div class="chart-cell-sub">月度资产与负债汇总</div>
+          <v-chart
+              :option="annualBarChartOption"
+              :style="{ height: chartHeight, width: '100%' }"
+              @click="handleChartClick"
+          />
+        </div>
+      </div>
+
+      <div v-else class="analytics-grid">
+        <div class="chart-cell">
+          <div class="chart-cell-title">资产占比</div>
+          <v-chart
+              :option="assetPieOption"
+              :style="{ height: chartHeight, width: '100%' }"
+          />
+        </div>
+
+        <div class="chart-cell">
+          <div class="chart-cell-title">负债占比</div>
+          <v-chart
+              :option="liabilityPieOption"
+              :style="{ height: chartHeight, width: '100%' }"
+          />
+        </div>
+
+        <div class="chart-cell chart-span-2">
+          <div class="chart-cell-title">
+            投资 / 存款 / 负债 / 房贷
+            <n-popover trigger="hover" placement="bottom-end">
+              <template #trigger>
+                <button type="button" class="statistics-help-button" aria-label="查看计算规则">
+                  <n-icon><HelpCircleOutline/></n-icon>
+                </button>
+              </template>
+              <div class="statistics-help-content">
+                <div class="statistics-help-title">计算规则</div>
+                <div class="statistics-help-item">
+                  <span class="statistics-help-label">投资</span>
+                  <span>一级分类为「股市」「基金」「期货」的条目，按金额原值计入。</span>
+                  <span class="statistics-help-stat">平均值 {{ categoryOverviewStats.投资.avg }} 元，较上月 {{ categoryOverviewStats.投资.change >= 0 ? '+' : '' }}{{ categoryOverviewStats.投资.change }} 元</span>
+                </div>
+                <div class="statistics-help-item">
+                  <span class="statistics-help-label">存款</span>
+                  <span>扣除投资、负债、房贷后剩余的正数金额，不含公积金。</span>
+                  <span class="statistics-help-stat">平均值 {{ categoryOverviewStats.存款.avg }} 元，较上月 {{ categoryOverviewStats.存款.change >= 0 ? '+' : '' }}{{ categoryOverviewStats.存款.change }} 元</span>
+                </div>
+                <div class="statistics-help-item">
+                  <span class="statistics-help-label">负债</span>
+                  <span>金额为负的条目（不含房贷，如信用卡、花呗）。</span>
+                  <span class="statistics-help-stat">平均值 {{ categoryOverviewStats.负债.avg }} 元，较上月 {{ categoryOverviewStats.负债.change >= 0 ? '+' : '' }}{{ categoryOverviewStats.负债.change }} 元</span>
+                </div>
+                <div class="statistics-help-item">
+                  <span class="statistics-help-label">房贷</span>
+                  <span>一级分类为「房贷」的条目（贷款，不含公积金）。</span>
+                  <span class="statistics-help-stat">平均值 {{ categoryOverviewStats.房贷.avg }} 元，较上月 {{ categoryOverviewStats.房贷.change >= 0 ? '+' : '' }}{{ categoryOverviewStats.房贷.change }} 元</span>
+                </div>
+                <div class="statistics-help-item">
+                  <span class="statistics-help-label">叠加规则</span>
+                  <span>投资与存款叠加为一列，负债与房贷取绝对值后叠加为另一列。</span>
+                </div>
+              </div>
+            </n-popover>
+          </div>
+          <v-chart
+              :option="categoryOverviewChartOption"
+              :style="{ height: chartHeight, width: '100%' }"
+          />
+        </div>
+      </div>
+    </section>
 
     <!-- 新增资金条目弹窗 -->
     <n-modal
@@ -553,7 +452,7 @@
                 <CloudUploadOutline/>
               </n-icon>
             </template>
-            {{ importing ? '解析中...' : '选择CSV/Excel文件' }}
+            {{ importing ? '解析中…' : '选择CSV/Excel文件' }}
           </n-button>
           <n-button
               type="default"
@@ -608,7 +507,10 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useBalanceData } from '../../composables/useBalanceData.js'
+
+const chartTab = ref('trend')
 import VChart from 'vue-echarts'
 import { pagination } from '../../utils/TableConfig.js'
 import {
@@ -618,8 +520,6 @@ import {
   CreateOutline,
   TrashOutline,
   ListOutline,
-  TrendingUpOutline,
-  TrendingDownOutline,
   HelpCircleOutline,
   CloudUploadOutline,
   CloudDownloadOutline
@@ -630,20 +530,14 @@ import CategoryManagerModal from './sub/CategoryManagerModal.vue'
 import CardListView from '../CardListView.vue'
 
 const {
-  router,
   modalStyle,
-  isMobile,
   getCellText,
-  message,
   loading,
   categories,
   subcategories,
-  items,
   selectedCategory,
   selectedSubcategory,
   selectedDate,
-  selectedTimeRange,
-  timeRangeOptions,
   showAddItemModal,
   showEditItemModal,
   showViewItemModal,
@@ -654,827 +548,254 @@ const {
   importing,
   importResult,
   chartHeight,
-  customChartMin,
-  customChartMax,
-  showCustomLimitsForm,
-  timeFilteredMonthlyStats,
   lineChartOption,
   lineChartCategoryOption,
   areaChartOption,
-  monthlyAssetsAndLiabilities,
   annualBarChartOption,
-  categoryOverviewRows,
   categoryOverviewStats,
   categoryOverviewChartOption,
-  currentMonthItems,
-  assetPieData,
-  liabilityPieData,
   assetPieOption,
   liabilityPieOption,
   handleChartClick,
-  applyCustomLimits,
-  resetCustomLimits,
   editingItem,
   viewingItem,
   deletingItem,
   categoryOptions,
   subcategoryOptions,
-  monthlyStats,
-  calculateGrowthStats,
-  totalAmount,
-  calculateBroadAndDisposableAmount,
   latestMonthStats,
   anomalyAlerts,
   dateGroupedStats,
   statsColumns,
-  filterByTimeRange,
-  filteredItems,
   itemsWithGrowthStats,
   columns,
-  loadData,
   refreshData,
   triggerFileInput,
   handleFileChange,
-  handleBatchImport,
-  readFile,
-  parseCSV,
-  createPrimaryCategory,
-  createSecondaryCategory,
-  parseExcel,
-  extractAndCreateCategories,
-  validateRecordsWithCategories,
-  validateRecords,
-  batchInsertRecords,
   downloadTemplate,
   handleCategoryChange,
-  applyFilters,
-  resetFilters,
-  formatLocalDate,
   handleAddItem,
-  handleEditItem,
   handleUpdateItem,
   handleViewItem,
+  handleEditItem,
   handleDeleteItem,
   confirmDelete,
   handlePrimaryCategoriesUpdate,
   handleSecondaryCategoriesUpdate
 } = useBalanceData()
+
+// 指标数值格式化
+const money = (v) => new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 }).format(Number(v) || 0)
+const signed = (v) => {
+  const n = Number(v) || 0
+  return `${n >= 0 ? '+' : '−'}${new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 }).format(Math.abs(n))}`
+}
+const pct = (v) => {
+  if (v === null || v === undefined || !isFinite(v)) return '—'
+  const n = Number(v)
+  return `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(2)}%`
+}
 </script>
 
 <style scoped>
-.balance-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 30px 20px;
-  min-height: calc(100vh - 120px);
-}
+/* 页面骨架来自公共 component.css */
 
-.balance-container h2 {
-  font-size: 2rem;
-  font-weight: 600;
-  margin: 0 0 30px 0;
-  color: var(--custom-color);
-  text-align: center;
-}
-
-.filter-select {
-  min-width: 180px;
-  flex: 1;
-}
-
-/* 饼图容器样式 */
-.pie-charts-container {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  margin-top: 10px;
-}
-
-.pie-chart-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 5px;
-  background-color: rgba(255, 255, 255, 0.05);
-  border-radius: var(--custom-border-radius);
-  border: var(--custom-border);
-  transition: all 0.3s ease;
-}
-
-.pie-chart-wrapper:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-}
-
-.pie-chart-wrapper h4 {
-  font-size: 1rem;
-  font-weight: 500;
-  margin: 0 0 15px 0;
-  color: var(--custom-color);
-  text-align: center;
-}
-
-.empty-chart-message {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 250px;
-  width: 100%;
-  color: #999;
-  font-size: 0.9rem;
-}
-
-/* 响应式设计 */
-@media (max-width: 768px) {
-  .pie-charts-container {
-    grid-template-columns: 1fr;
-  }
-}
-
-.items-list {
-  margin-bottom: 30px;
-}
-
-.items-list :deep(.n-card) {
-  border-radius: var(--custom-border-radius);
-  box-shadow: var(--custom-box-shadow);
-  border: var(--custom-border);
-  overflow: hidden;
-}
-
-.items-list :deep(.n-data-table) {
-  font-size: 0.95rem;
-}
-
-.items-list :deep(.n-data-table-thead) {
-  background-color: rgba(255, 255, 255, 0.08);
-}
-
-.items-list :deep(.n-data-table-thead-th) {
-  font-weight: 600;
-  color: var(--custom-color);
-  padding: 12px 16px;
-  border-bottom: 2px solid var(--custom-color-secondary);
-}
-
-.items-list :deep(.n-data-table-tbody-td) {
-  padding: 12px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.items-list :deep(.n-data-table-tbody-tr:hover) {
-  background-color: rgba(255, 255, 255, 0.05);
-  transition: background-color 0.2s ease;
-}
-
-.items-list :deep(.n-data-table-td) {
-  color: var(--custom-color);
-}
-
-.items-list :deep(.n-pagination) {
-  margin-top: 15px;
-  display: flex;
-  justify-content: center;
-}
-
-/* 操作列容器 */
-:deep(.actions-cell) {
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  gap: 8px !important; /* 图标按钮间距 */
-  width: 100% !important;
-  padding: 4px 0;
-}
-
-/* 异常波动提醒 */
 .anomaly-alerts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 20px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
 }
 
-/* 通用图标按钮样式 */
-:deep(.icon-btn) {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%; /* 圆形 */
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border: none;
-  outline: none;
+.anomaly-alerts :deep(.n-alert) {
+    --n-padding: 10px 14px;
+    border-radius: var(--radius-small);
 }
 
-/* 主色调（查看） */
-:deep(.icon-btn-primary) {
-  color: var(--color-down);
+.anomaly-alerts :deep(.n-alert-body__title) {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
 }
 
-:deep(.icon-btn-primary:hover) {
-  background-color: #14874b;
-  box-shadow: 0 2px 8px rgba(24, 160, 88, 0.3);
-  transform: scale(1.05);
+.anomaly-alerts :deep(.n-alert .n-base-icon) {
+    font-size: 16px;
 }
 
-/* 信息色（编辑） */
-:deep(.icon-btn-info) {
-  color: #2080f0;
+/* 资金条目面板 */
+.items-panel {
+    margin-bottom: 16px;
 }
 
-:deep(.icon-btn-info:hover) {
-  background-color: #1870e0;
-  box-shadow: 0 2px 8px rgba(32, 128, 240, 0.3);
-  transform: scale(1.05);
+.items-panel :deep(.n-data-table) {
+    font-size: 13px;
 }
 
-/* 错误色（删除） */
-:deep(.icon-btn-error) {
-  color: var(--color-up);
+:deep(.actions-cell) {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 4px !important;
+    width: 100% !important;
+    padding: 0;
 }
 
-:deep(.icon-btn-error:hover) {
-  background-color: #e03535;
-  box-shadow: 0 2px 8px rgba(245, 63, 63, 0.3);
-  transform: scale(1.05);
+:deep(.growth-item) {
+    white-space: nowrap;
 }
 
-/* 点击反馈 */
-:deep(.icon-btn:active) {
-  transform: scale(0.95);
+/* 分析区：Tab 与图表同处一张卡片 */
+.analytics-panel {
+    margin-bottom: 16px;
 }
 
-.form-container {
-  max-width: 500px;
-  margin: 0 auto;
+.analytics-head {
+    padding: 0 18px;
+    min-height: 52px;
 }
 
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 15px;
-  margin-top: 25px;
-  padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+.analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--color-border);
+    border-top: 1px solid var(--color-border);
 }
 
-.item-detail {
-  max-width: 500px;
-  margin: 0 auto;
+.chart-cell {
+    min-width: 0;
+    background: var(--color-bg-card);
+    padding: 16px 18px 10px;
 }
 
-.detail-row {
-  margin-bottom: 20px;
-  padding: 10px;
-  background-color: rgba(255, 255, 255, 0.05);
-  border-radius: 5px;
+.chart-cell-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 2px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text);
 }
 
-.detail-label {
-  display: inline-block;
-  width: 120px;
-  font-weight: bold;
-  color: var(--custom-color-secondary);
+.chart-cell-sub {
+    margin-bottom: 4px;
+    font-size: 12px;
+    color: var(--color-text-muted);
 }
 
-.detail-value {
-  display: inline-block;
-  vertical-align: top;
-  color: var(--custom-color);
+.chart-span-2 {
+    grid-column: 1 / -1;
+}
+
+.chart-cell :deep(.n-data-table) {
+    margin-top: 8px;
+}
+
+/* 弹窗内容 */
+.delete-confirm-content {
+    padding: 8px 0;
 }
 
 .item-info {
-  color: var(--custom-color-secondary);
-  margin: 8px 0;
-  font-size: 0.9rem;
+    margin: 6px 0;
+    font-size: 13px;
+    color: var(--color-text-secondary);
 }
 
-.delete-confirm-content {
-  padding: 20px 0;
-}
-
-/* 批量导入样式 */
+/* 批量导入 */
 .batch-import-container {
-  max-width: 600px;
-  margin: 0 auto;
+    max-width: 560px;
+    margin: 0 auto;
 }
 
 .import-info {
-  margin-bottom: 24px;
-  padding: 16px;
-  background-color: var(--color-bg-soft);
-  border-radius: var(--radius);
-}
-
-.import-issues {
-  margin-top: 12px;
-  max-height: 220px;
-  overflow-y: auto;
-}
-
-.import-issues-group {
-  padding: 10px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
-  margin-bottom: 8px;
-  background: var(--color-bg-card);
-}
-
-.import-issues-title {
-  font-weight: 600;
-  color: var(--color-text);
-  margin-bottom: 6px;
-  font-size: 13px;
-}
-
-.import-issue-item {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  line-height: 1.8;
-}
-
-.import-issue-more {
-  font-size: 12px;
-  color: var(--color-text-muted);
-  margin-top: 4px;
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    border-radius: var(--radius-small);
+    background: var(--color-bg-soft);
 }
 
 .import-info h4 {
-  margin: 0 0 12px 0;
-  color: var(--custom-color);
-  font-size: 16px;
-  font-weight: 600;
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text);
 }
 
 .import-info ul {
-  margin: 0;
-  padding-left: 20px;
-  color: var(--custom-color-secondary);
-  font-size: 14px;
+    margin: 0;
+    padding-left: 20px;
+    font-size: 13px;
+    color: var(--color-text-secondary);
 }
 
 .import-info li {
-  margin-bottom: 8px;
-  line-height: 1.5;
+    margin-bottom: 6px;
 }
 
 .import-actions {
-  margin-bottom: 24px;
-  text-align: center;
+    margin-bottom: 20px;
+    text-align: center;
 }
 
 .file-format-tips {
-  margin-top: 12px;
-  color: var(--custom-color-secondary);
-  font-size: 12px;
-  text-align: center;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--color-text-muted);
 }
 
 .import-result {
-  margin-top: 24px;
+    margin-top: 20px;
 }
 
 .alert-with-icon {
-  margin-bottom: 0;
+    margin-bottom: 0;
 }
 
-/* 图表相关样式 */
-/* 图表容器样式优化 */
-.chart-section {
-  margin-bottom: 30px;
-  width: 100%; /* 强制容器宽度100% */
-  box-sizing: border-box; /* 确保padding不影响宽度计算 */
+.import-issues {
+    margin-top: 10px;
+    max-height: 220px;
+    overflow-y: auto;
 }
 
-.chart-section :deep(.n-card) {
-  border-radius: var(--custom-border-radius);
-  box-shadow: var(--custom-box-shadow);
-  border: var(--custom-border);
-  overflow: hidden;
-}
-
-.charts-config-section {
-  margin-bottom: 30px;
-}
-
-.charts-config-actions {
-  margin-bottom: 20px;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.custom-limits-form {
-  padding: 20px;
-  background-color: rgba(255, 255, 255, 0.1);
-  border-radius: var(--custom-border-radius);
-  border: var(--custom-border);
-}
-
-.custom-limits-form h4 {
-  margin: 0 0 20px 0;
-  font-size: 1.1rem;
-  color: var(--custom-color);
-}
-
-.form-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 15px;
-}
-
-.form-actions {
-  margin-left: auto;
-  display: flex;
-  gap: 10px;
-}
-
-.statistics-header {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
-  min-height: 32px;
-}
-
-.chart-header {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-bottom: 12px;
-  min-height: 32px;
-}
-
-.chart-header h3 {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 600;
-  text-align: center;
-}
-
-.statistics-header h3 {
-  margin: 0;
-  text-align: center;
-}
-
-.statistics-help-button {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 50%;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
-  color: var(--custom-color-secondary);
-  cursor: pointer;
-  transform: translateY(-50%);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.14);
-  backdrop-filter: blur(8px);
-  transition: all 0.2s ease;
-}
-
-.statistics-help-button:hover {
-  color: var(--custom-color);
-  border-color: rgba(255, 255, 255, 0.28);
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08));
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.18);
-}
-
-.statistics-help-content {
-  max-width: 340px;
-  padding: 4px 2px;
-  color: var(--custom-color);
-}
-
-.statistics-help-title {
-  margin-bottom: 10px;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--custom-color);
-}
-
-.statistics-help-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  line-height: 1.6;
-}
-
-.statistics-help-item + .statistics-help-item {
-  margin-top: 8px;
-}
-
-.statistics-help-label {
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: var(--custom-color-secondary);
-}
-
-.statistics-help-stat {
-  font-size: 0.82rem;
-  color: var(--custom-color-secondary);
-  opacity: 0.85;
-}
-
-.amounts-table-section {
-  margin-bottom: 30px;
-  width: 100%; /* 强制容器宽度100% */
-  box-sizing: border-box; /* 确保padding不影响宽度计算 */
-}
-
-/* 平板设备响应式设计 */
-@media (max-width: 768px) {
-  .balance-container {
-    padding: 20px 15px;
-  }
-
-  .balance-container h2 {
-    font-size: 1.5rem;
-    margin-bottom: 20px;
-  }
-
-  .action-buttons {
-    flex-direction: column;
-    gap: 10px;
-    align-items: stretch;
-  }
-
-  .action-buttons :deep(.n-button) {
-    width: 100%;
-  }
-
-  .filter-section {
-    flex-direction: column;
-    gap: 10px;
-    padding: 15px;
-  }
-
-  .filter-select {
-    width: 100%;
-    max-width: 100%;
-    min-width: auto;
-  }
-
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 15px;
-  }
-
-  .statistics-section :deep(.n-card) {
-    padding: 15px;
-  }
-
-  .stat-item {
-    padding: 20px 15px;
-  }
-
-  .stat-item :deep(.n-statistic-value) {
-    font-size: 1.5rem;
-  }
-
-  .statistics-help-content {
-    max-width: 260px;
-  }
-
-  .statistics-header {
-    padding-right: 40px;
-  }
-
-  .actions-cell {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .detail-label {
-    display: block;
-    width: 100%;
-    margin-bottom: 5px;
-  }
-
-  .form-row {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .form-actions {
-    margin-left: 0;
-    margin-top: 15px;
-    align-self: flex-end;
-  }
-
-  .chart-section :deep(.n-card) {
-    padding: 10px;
-  }
-
-  /* 表格响应式设计 */
-  .items-list :deep(.n-data-table) {
-    font-size: 0.85rem;
-  }
-
-  .items-list :deep(.n-data-table-thead-th),
-  .items-list :deep(.n-data-table-tbody-td) {
+.import-issues-group {
     padding: 8px 10px;
-  }
-
-  /* 统计表格响应式设计 */
-  .amounts-table-section :deep(.n-data-table) {
-    font-size: 0.85rem;
-  }
-
-  /* 图表高度响应式调整 */
-  .chart-section :deep(.v-chart) {
-    height: 300px !important;
-  }
+    margin-bottom: 8px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-small);
+    background: var(--color-bg-card);
 }
 
-/* 手机设备响应式设计 */
-@media (max-width: 480px) {
-  .balance-container {
-    padding: 15px 10px;
-    min-height: calc(100vh - 100px);
-  }
-
-  .balance-container h2 {
-    font-size: 1.3rem;
-    margin-bottom: 15px;
-  }
-
-  .action-buttons {
-    margin-bottom: 20px;
-  }
-
-  .filter-section {
-    margin-bottom: 20px;
-    padding: 12px;
-  }
-
-  .stats-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
-  .stat-item {
-    padding: 15px 12px;
-  }
-
-  .stat-item :deep(.n-statistic-value) {
-    font-size: 1.3rem;
-  }
-
-  .stat-item :deep(.n-statistic-suffix) {
-    font-size: 1rem;
-  }
-
-  .statistics-section {
-    margin-bottom: 20px;
-  }
-
-  .statistics-header {
-    margin-bottom: 12px;
-    padding-right: 40px;
-  }
-
-  .items-list {
-    margin-bottom: 20px;
-  }
-
-  .chart-section {
-    margin-bottom: 20px;
-  }
-
-  /* 表格响应式设计 - 允许横向滚动 */
-  .items-list :deep(.n-card) {
-    overflow-x: auto;
-  }
-
-  .items-list :deep(.n-data-table-wrapper) {
-    overflow-x: auto;
-    width: 100%;
-  }
-
-  .amounts-table-section :deep(.n-card) {
-    overflow-x: auto;
-  }
-
-  .amounts-table-section :deep(.n-data-table-wrapper) {
-    overflow-x: auto;
-    width: 100%;
-  }
-
-  /* 图表高度进一步调整 */
-  .chart-section :deep(.v-chart) {
-    height: 250px !important;
-  }
-
-  /* 批量导入样式调整 */
-  .batch-import-container {
-    padding: 0 10px;
-  }
-
-  /* 详情页样式调整 */
-  .detail-row {
-    padding: 8px;
-  }
-
-  .detail-label {
-    font-size: 0.9rem;
-  }
-
-  .detail-value {
-    font-size: 0.9rem;
-  }
+.import-issues-title {
+    margin-bottom: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text);
 }
 
-/* 卡片操作按钮 */
-.card-action-btns {
-  display: flex;
-  gap: 4px;
-  justify-content: flex-end;
-  align-items: center;
+.import-issue-item {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    line-height: 1.6;
 }
 
-.card-action-btns .icon-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border: none;
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
-  color: #aaa;
-}
-
-.card-action-btns .icon-btn:active {
-  transform: scale(0.92);
-}
-
-.card-action-btns .icon-btn-primary:active {
-  color: var(--color-down);
-  background-color: rgba(24, 160, 88, 0.1);
-}
-
-.card-action-btns .icon-btn-info:active {
-  color: #2080f0;
-  background-color: rgba(32, 128, 240, 0.1);
-}
-
-.card-action-btns .icon-btn-error:active {
-  color: var(--color-up);
-  background-color: rgba(245, 63, 63, 0.1);
+.import-issue-more {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--color-text-muted);
 }
 
 @media (max-width: 768px) {
-  .card-action-btns {
-    width: 100%;
-    justify-content: flex-end;
-    gap: 6px;
-  }
-}
+    .items-panel {
+        margin-bottom: 16px;
+    }
 
-/* 超小屏幕设备响应式设计 */
-@media (max-width: 360px) {
-  .balance-container {
-    padding: 10px 8px;
-  }
+    .analytics-grid {
+        grid-template-columns: 1fr;
+    }
 
-  .action-buttons {
-    gap: 8px;
-  }
-
-  .filter-section {
-    gap: 8px;
-    padding: 10px;
-  }
-
-  .stats-grid {
-    gap: 10px;
-  }
-
-  .stat-item {
-    padding: 12px 10px;
-  }
-
-  /* 图表高度最小调整 */
-  .chart-section :deep(.v-chart) {
-    height: 200px !important;
-  }
+    .chart-cell {
+        padding: 14px 14px 8px;
+    }
 }
 </style>

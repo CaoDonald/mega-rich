@@ -3,38 +3,64 @@
     <!-- Hero -->
     <section class="hero">
       <div class="hero-copy">
-        <span class="eyebrow">MEGA RICH · 个人资产管理</span>
-        <h1>把钱的去向，<br><em>看得一清二楚。</em></h1>
-        <p class="hero-desc">结余追踪、月薪记录、数据洞察。<br>一个安静清晰的地方，管好你的每一笔钱。</p>
+        <span class="eyebrow">个人资产管理</span>
+        <h1>每一笔钱，<br>都<span class="accent">清清楚楚</span>。</h1>
+        <p class="hero-desc">
+          结余追踪、月薪记录、收益洞察。<br>
+          一个安静清晰的地方，看清财富的每一次变化。
+        </p>
         <div class="hero-actions">
-          <n-button type="primary" size="large" @click="navigateTo('balance')">进入结余看板</n-button>
-          <n-button size="large" @click="navigateTo('salary')">查看月薪记录</n-button>
+          <n-button type="primary" size="large" @click="navigateTo(user ? 'balance' : 'login')">
+            {{ user ? '进入结余看板' : '开始使用' }}
+          </n-button>
+          <n-button size="large" quaternary class="ghost-btn" @click="navigateTo('salary')">
+            查看月薪记录
+          </n-button>
         </div>
-        <p class="hero-footnote">云端安全存储 · 数据只属于你</p>
+        <p class="hero-footnote">
+          <span class="footnote-dot" aria-hidden="true"></span>
+          云端安全存储 · 数据只属于你
+        </p>
       </div>
 
       <div class="hero-preview">
         <div class="preview-card">
           <div class="preview-top">
-            <span class="preview-title">本月概览</span>
-            <span class="preview-badge">{{ previewMonth }}</span>
+            <div>
+              <span class="preview-title">本月概览</span>
+              <span class="preview-month">{{ previewMonth }}</span>
+            </div>
+            <span v-if="preview?.hasCurrent && preview.mom !== null" class="preview-chip" :class="preview.mom >= 0 ? 'is-up' : 'is-down'">
+              {{ preview.mom >= 0 ? '↑' : '↓' }} {{ Math.abs(preview.mom).toFixed(1) }}%
+            </span>
           </div>
 
           <div v-if="!user" class="preview-empty">
-            <span>登录后查看你的真实数据</span>
+            <span class="empty-title">登录后查看你的真实数据</span>
+            <span class="empty-desc">数据实时汇总，不做演示</span>
             <n-button size="small" type="primary" @click="navigateTo('login')">去登录</n-button>
           </div>
-          <div v-else-if="previewError" class="preview-empty"><span>数据加载失败，请稍后刷新重试</span></div>
-          <div v-else-if="!preview" class="preview-empty"><span>正在加载数据…</span></div>
+          <div v-else-if="previewError" class="preview-empty">
+            <span class="empty-title">数据加载失败</span>
+            <span class="empty-desc">请稍后刷新重试</span>
+          </div>
+          <div v-else-if="!preview" class="preview-empty">
+            <span class="empty-title">正在加载…</span>
+          </div>
           <template v-else>
-            <div class="preview-metric">
-              <span>广义金额（元）</span>
-              <strong>{{ preview.hasCurrent ? money(preview.current) : '本月暂无记录' }}</strong>
+            <div class="preview-amount">
+              <span class="amount-label">广义金额</span>
+              <span class="amount-value">
+                <small>¥</small>{{ money(preview.current) }}
+              </span>
+              <span class="amount-sub">{{ preview.hasCurrent ? '本月已记录' : '本月暂无记录' }}</span>
             </div>
-            <div class="preview-chart">
+
+            <div class="preview-chart" role="img" :aria-label="`近 7 个月广义金额：${preview.bars.map(b => `${b.label} ${money(b.amount)} 元`).join('，')}`">
               <span
                   v-for="(bar, i) in preview.bars"
                   :key="i"
+                  class="bar"
                   :class="bar.positive ? 'bar-asset' : 'bar-expense'"
                   :style="{ height: bar.height + '%' }"
                   :title="`${bar.label}：${money(bar.amount)} 元`"
@@ -47,49 +73,40 @@
             </div>
           </template>
         </div>
-        <div v-if="user && preview && preview.hasCurrent && preview.mom !== null" class="preview-float">
-          <span class="float-icon" :class="preview.mom >= 0 ? 'up' : 'down'">
-            {{ preview.mom >= 0 ? '↑' : '↓' }}
-          </span>
-          <div>
-            <small>较上月</small>
-            <strong :class="preview.mom >= 0 ? 'up' : 'down'">{{ signed(preview.mom) }}%</strong>
-          </div>
-        </div>
       </div>
     </section>
 
     <!-- Features -->
     <section class="features">
       <div class="section-heading">
-        <h2>你需要的功能，都在这里</h2>
+        <h2>你需要的能力，都在这里</h2>
         <p>从记录到洞察，一步步把财务理清楚</p>
       </div>
       <div class="feature-grid">
-        <div class="feature-card" @click="navigateTo('balance')">
-          <div class="feature-icon blue"><CashOutline /></div>
+        <router-link to="/balance" class="feature-card">
+          <div class="feature-icon"><CashOutline /></div>
           <h3>结余追踪</h3>
           <p>三级分类管理每一笔收支，按月份、分类快速筛选回看。</p>
-          <span class="feature-link">打开看板 →</span>
-        </div>
-        <div class="feature-card" @click="navigateTo('balance')">
-          <div class="feature-icon violet"><BarChartOutline /></div>
+          <span class="feature-link">打开看板 <span aria-hidden="true">→</span></span>
+        </router-link>
+        <router-link to="/balance" class="feature-card">
+          <div class="feature-icon"><BarChartOutline /></div>
           <h3>数据洞察</h3>
           <p>资产趋势、分类占比、环比同比，异常波动自动提醒。</p>
-          <span class="feature-link">查看分析 →</span>
-        </div>
-        <div class="feature-card" @click="navigateTo('salary')">
-          <div class="feature-icon green"><WalletOutline /></div>
+          <span class="feature-link">查看分析 <span aria-hidden="true">→</span></span>
+        </router-link>
+        <router-link to="/salary" class="feature-card">
+          <div class="feature-icon"><WalletOutline /></div>
           <h3>月薪管理</h3>
-          <p>记录月薪与年终奖，自动算累计、同比和增长曲线。</p>
-          <span class="feature-link">去记录 →</span>
-        </div>
-        <div class="feature-card" @click="navigateTo('balance')">
-          <div class="feature-icon amber"><TrendingUpOutline /></div>
+          <p>月薪、年终奖与 HCM 工资条，自动算累计与增长曲线。</p>
+          <span class="feature-link">去记录 <span aria-hidden="true">→</span></span>
+        </router-link>
+        <router-link to="/balance" class="feature-card">
+          <div class="feature-icon"><TrendingUpOutline /></div>
           <h3>批量导入</h3>
           <p>Excel / CSV 一键导入，自动查重并提示错误行。</p>
-          <span class="feature-link">开始导入 →</span>
-        </div>
+          <span class="feature-link">开始导入 <span aria-hidden="true">→</span></span>
+        </router-link>
       </div>
     </section>
   </div>
@@ -115,7 +132,6 @@ const previewMonth = computed(() => {
 
 const money = (v) =>
   new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v || 0)
-const signed = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}`
 
 const loadPreview = async (uid) => {
   previewError.value = false
@@ -178,135 +194,225 @@ watch(user, (u) => loadPreview(u?.id), { immediate: true, deep: true })
 
 <style scoped>
 .home-page {
-  max-width: 1120px;
+  position: relative;
+  max-width: 1424px;
   margin: 0 auto;
-  padding: 0 24px 80px;
+  padding: 0 32px 96px;
+  overflow-x: clip;
 }
 
-/* Hero */
+/* 极淡的品牌光晕，增加纵深但不喧宾夺主 */
+.home-page::before {
+  content: '';
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(900px, 100%);
+  height: 520px;
+  background: radial-gradient(closest-side, rgba(229, 72, 77, 0.07), transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.home-page > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- Hero ---------- */
+
 .hero {
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 64px;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 56px;
   align-items: center;
-  padding: 88px 0 96px;
+  padding: 56px;
+  margin-bottom: 16px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
 }
 
 .eyebrow {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
   color: var(--color-brand);
-  background: var(--color-brand-soft);
-  border: 1px solid var(--color-brand-border);
-  padding: 6px 12px;
-  border-radius: 999px;
+}
+
+.eyebrow::before {
+  content: '';
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-brand);
 }
 
 .hero h1 {
-  font-size: clamp(36px, 4.2vw, 54px);
+  font-size: clamp(34px, 3.6vw, 48px);
   line-height: 1.18;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
   color: var(--color-text);
-  margin: 24px 0 20px;
-  font-weight: 700;
+  margin: 22px 0 22px;
+  font-weight: 680;
 }
 
-.hero h1 em {
-  font-style: normal;
+.hero h1 .accent {
   color: var(--color-brand);
 }
 
 .hero-desc {
-  font-size: 16px;
-  line-height: 1.8;
+  font-size: 15px;
+  line-height: 1.9;
   color: var(--color-text-secondary);
-  margin: 0 0 32px;
+  margin: 0 0 34px;
 }
 
 .hero-actions {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
+.ghost-btn {
+  color: var(--color-text-secondary);
+}
+
+.ghost-btn:hover {
+  color: var(--color-text);
+}
+
 .hero-footnote {
-  margin: 24px 0 0;
-  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 26px 0 0;
+  font-size: 12px;
   color: var(--color-text-muted);
 }
 
-/* Hero preview */
+.footnote-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-down);
+}
+
+/* ---------- Hero 预览卡 ---------- */
+
 .hero-preview {
   position: relative;
 }
 
 .preview-card {
-  background: var(--color-bg-card);
+  background: #F8F8F9;
   border: 1px solid var(--color-border);
   border-radius: 16px;
-  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.1), 0 2px 8px rgba(15, 23, 42, 0.04);
-  padding: 24px;
+  padding: 24px 26px;
 }
 
 .preview-top {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
+  align-items: flex-start;
+  margin-bottom: 22px;
 }
 
 .preview-title {
-  font-size: 14px;
+  display: block;
+  font-size: 13px;
   font-weight: 600;
   color: var(--color-text);
 }
 
-.preview-badge {
+.preview-month {
+  display: block;
+  margin-top: 2px;
   font-size: 11px;
   color: var(--color-text-muted);
-  background: var(--color-bg-soft);
-  padding: 4px 10px;
-  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
 }
 
-.preview-metric span {
-  display: block;
-  font-size: 12px;
+.preview-chip {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.preview-chip.is-up {
+  color: var(--color-up);
+  background: color-mix(in srgb, var(--color-up) 9%, transparent);
+}
+
+.preview-chip.is-down {
+  color: var(--color-down);
+  background: color-mix(in srgb, var(--color-down) 9%, transparent);
+}
+
+.preview-amount {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.amount-label {
+  font-size: 11px;
   color: var(--color-text-muted);
-  margin-bottom: 6px;
 }
 
-.preview-metric strong {
+.amount-value {
   font-size: 30px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 680;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
   color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.amount-value small {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  margin-right: 4px;
+}
+
+.amount-sub {
+  font-size: 11px;
+  color: var(--color-text-muted);
 }
 
 .preview-chart {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  height: 120px;
-  margin: 28px 0 16px;
+  height: 116px;
+  margin: 26px 0 14px;
   padding-bottom: 1px;
   border-bottom: 1px solid var(--color-border);
 }
 
-.preview-chart span {
+.preview-chart .bar {
   flex: 1;
-  border-radius: 4px 4px 0 0;
+  border-radius: 5px 5px 2px 2px;
+  transition: opacity 0.15s ease;
+}
+
+.preview-chart .bar:hover {
+  opacity: 0.75;
 }
 
 .preview-chart .bar-asset {
-  background: linear-gradient(180deg, var(--color-brand) 0%, var(--color-brand-border) 100%);
-  opacity: 0.85;
+  background: linear-gradient(180deg, var(--color-brand) 0%, color-mix(in srgb, var(--color-brand) 72%, #fff) 100%);
 }
 
 .preview-chart .bar-expense {
-  background: linear-gradient(180deg, var(--color-text-muted) 0%, var(--color-bg-soft) 100%);
+  background: #E3E3E8;
 }
 
 .preview-empty {
@@ -314,17 +420,28 @@ watch(user, (u) => loadPreview(u?.id), { immediate: true, deep: true })
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  height: 240px;
-  color: var(--color-text-muted);
+  gap: 6px;
+  height: 224px;
+  text-align: center;
+}
+
+.empty-title {
   font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.empty-desc {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-bottom: 10px;
 }
 
 .preview-legend {
   display: flex;
   align-items: center;
-  gap: 18px;
-  font-size: 12px;
+  gap: 16px;
+  font-size: 11px;
   color: var(--color-text-secondary);
 }
 
@@ -335,81 +452,35 @@ watch(user, (u) => loadPreview(u?.id), { immediate: true, deep: true })
 
 .preview-legend .dot {
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  margin-right: 6px;
+  margin-right: 5px;
 }
 
 .dot.brand { background: var(--color-brand); }
-.dot.muted { background: var(--color-text-muted); }
+.dot.muted { background: #E4E4E8; }
 
-.preview-float {
-  position: absolute;
-  right: -20px;
-  bottom: -24px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
-  padding: 12px 16px;
-}
+/* ---------- 功能区 ---------- */
 
-.float-icon {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  font-weight: 700;
-}
-
-.float-icon.up {
-  background: color-mix(in srgb, var(--color-down) 12%, transparent);
-  color: var(--color-down);
-}
-
-.float-icon.down {
-  background: color-mix(in srgb, var(--color-up) 12%, transparent);
-  color: var(--color-up);
-}
-
-.preview-float small {
-  display: block;
-  font-size: 11px;
-  color: var(--color-text-muted);
-}
-
-.preview-float strong {
-  font-size: 16px;
-}
-
-.preview-float strong.up { color: var(--color-down); }
-.preview-float strong.down { color: var(--color-up); }
-
-/* Features */
 .features {
-  border-top: 1px solid var(--color-border);
-  padding-top: 72px;
+  padding-top: 8px;
 }
 
 .section-heading {
-  margin-bottom: 36px;
+  margin-bottom: 32px;
 }
 
 .section-heading h2 {
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: 0;
   color: var(--color-text);
-  margin: 0 0 8px;
+  margin: 0 0 6px;
 }
 
 .section-heading p {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--color-text-secondary);
   margin: 0;
 }
@@ -417,50 +488,52 @@ watch(user, (u) => loadPreview(u?.id), { immediate: true, deep: true })
 .feature-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+  gap: 14px;
 }
 
 .feature-card {
+  display: flex;
+  flex-direction: column;
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-large);
-  padding: 24px;
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  border-radius: var(--radius);
+  padding: 22px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .feature-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1);
   border-color: var(--color-brand-border);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px -10px rgba(16, 24, 40, 0.12);
 }
 
 .feature-icon {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   border-radius: 10px;
-  font-size: 22px;
+  background: var(--color-brand-soft);
+  color: var(--color-brand);
+  font-size: 19px;
+  margin-bottom: 16px;
 }
 
-.feature-icon.blue { background: color-mix(in srgb, var(--color-brand) 10%, transparent); color: var(--color-brand); }
-.feature-icon.violet { background: rgba(139, 92, 246, 0.1); color: #7c3aed; }
-.feature-icon.green { background: color-mix(in srgb, var(--color-down) 12%, transparent); color: var(--color-down); }
-.feature-icon.amber { background: color-mix(in srgb, var(--color-warning) 12%, transparent); color: var(--color-warning); }
-
 .feature-card h3 {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--color-text);
-  margin: 18px 0 8px;
+  margin: 0 0 6px;
 }
 
 .feature-card p {
   font-size: 13px;
   line-height: 1.7;
   color: var(--color-text-secondary);
-  margin: 0 0 16px;
+  margin: 0 0 18px;
+  flex: 1;
 }
 
 .feature-link {
@@ -469,22 +542,37 @@ watch(user, (u) => loadPreview(u?.id), { immediate: true, deep: true })
   color: var(--color-brand);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .hero {
     grid-template-columns: 1fr;
-    gap: 48px;
-    padding: 56px 0 64px;
+    gap: 40px;
+    padding: 32px 28px;
   }
+
   .feature-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-@media (max-width: 560px) {
-  .home-page { padding: 0 16px 48px; }
-  .hero-actions { flex-direction: column; }
-  .hero-actions .n-button { width: 100%; }
-  .preview-float { right: 8px; }
-  .feature-grid { grid-template-columns: 1fr; }
+@media (max-width: 580px) {
+  .home-page {
+    padding: 0 16px 56px;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+  }
+
+  .hero-actions .n-button {
+    width: 100%;
+  }
+
+  .feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .section-heading h2 {
+    font-size: 22px;
+  }
 }
 </style>

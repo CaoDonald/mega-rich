@@ -1,44 +1,53 @@
 /**
- * 单一色板源：Naive UI 主题（theme.js）与全局 CSS 变量都从这里派生。
+ * 单一设计源：Naive UI 主题（theme.js）与全局 CSS 变量都从这里派生。
  * 改色只改这里，不要在组件里硬编码颜色。
+ *
+ * 主题：红色（A 股语义 —— 红涨绿跌）。品牌红同时承担「上涨」语义。
  */
 export const palette = {
-  brand: '#2563eb',
-  brandHover: '#3b82f6',
-  brandPressed: '#1d4ed8',
-  brandSoft: '#eff6ff',
-  brandBorder: '#bfdbfe',
+  // 品牌红（= 上涨红）
+  brand: '#E5484D',
+  brandHover: '#D93B41',
+  brandPressed: '#C22E34',
+  brandSoft: '#FEF2F2',
+  brandBorder: '#F6C9CB',
 
-  text: '#0f172a',
-  textSecondary: '#475569',
-  textMuted: '#94a3b8',
-  border: '#e2e8f0',
-  bgPage: '#f8fafc',
-  bgCard: '#ffffff',
-  bgSoft: '#f1f5f9',
+  // 中性色
+  text: '#111827',
+  textSecondary: '#4B5563',
+  textMuted: '#9CA3AF',
+  border: '#ECECF0',
+  borderStrong: '#DFDFE5',
+  bgPage: '#F6F6F7',
+  bgCard: '#FFFFFF',
+  bgSoft: '#F4F4F5',
 
-  // 涨跌语义沿用 A 股习惯（红涨绿跌），色值保持原有
-  up: '#f53f3f',
-  down: '#18a058',
-  warning: '#d97706',
-  error: '#dc2626',
+  // 语义色：红涨绿跌
+  up: '#E5484D',
+  down: '#0E9F6E',
+  warning: '#D97706',
+  error: '#DC2626',
+  info: '#2563EB',
 
-  radius: '10px',
-  radiusSmall: '6px',
-  radiusLarge: '14px',
-  shadow: '0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.04)'
+  // 形状
+  radius: '12px',
+  radiusSmall: '8px',
+  radiusLarge: '16px',
+  shadow: '0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 12px rgba(16, 24, 40, 0.04)'
 }
 
-/** 注入到 :root 的 CSS 变量，包含兼容旧组件的 --custom-* 别名 */
+/** 注入到 :root 的 CSS 变量 */
 export const cssVariables = {
   '--color-brand': palette.brand,
   '--color-brand-hover': palette.brandHover,
+  '--color-brand-pressed': palette.brandPressed,
   '--color-brand-soft': palette.brandSoft,
   '--color-brand-border': palette.brandBorder,
   '--color-text': palette.text,
   '--color-text-secondary': palette.textSecondary,
   '--color-text-muted': palette.textMuted,
   '--color-border': palette.border,
+  '--color-border-strong': palette.borderStrong,
   '--color-bg-page': palette.bgPage,
   '--color-bg-card': palette.bgCard,
   '--color-bg-soft': palette.bgSoft,
@@ -46,12 +55,13 @@ export const cssVariables = {
   '--color-down': palette.down,
   '--color-warning': palette.warning,
   '--color-error': palette.error,
+  '--color-info': palette.info,
   '--radius': palette.radius,
   '--radius-small': palette.radiusSmall,
   '--radius-large': palette.radiusLarge,
   '--shadow': palette.shadow,
 
-  // 旧别名：历史组件仍引用这些变量，逐步迁移后可移除
+  // 兼容仍在引用旧别名的组件
   '--custom-color-brand': palette.brand,
   '--custom-color-brand-hover': palette.brandHover,
   '--custom-color': palette.text,

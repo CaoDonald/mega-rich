@@ -1,64 +1,148 @@
 <template>
-  <div class="salary-container">
-    <h2>月薪管理</h2>
+  <div class="salary-page page-shell">
+    <header class="page-header">
+      <div class="page-heading">
+        <h1>月薪管理</h1>
+        <p>薪酬记录与 HCM 工资单，一页看清</p>
+      </div>
+      <div class="page-actions">
+        <n-button type="primary" size="small" @click="showAddModal = true">
+          <template #icon><n-icon><AddOutline /></n-icon></template>
+          新增记录
+        </n-button>
+        <n-button size="small" secondary @click="showBatchImportModal = true">
+          <template #icon><n-icon><CloudUploadOutline /></n-icon></template>
+          批量导入
+        </n-button>
+        <n-button size="small" quaternary @click="refreshData">
+          <template #icon><n-icon><RefreshOutline /></n-icon></template>
+          刷新
+        </n-button>
+      </div>
+    </header>
 
-    <!-- 操作按钮 -->
-    <div class="action-buttons">
-      <n-button type="primary" @click="showAddModal = true">
-        <template #icon>
-          <n-icon>
-            <AddOutline/>
-          </n-icon>
-        </template>
-        新增记录
-      </n-button>
-      <n-button type="success" @click="showBatchImportModal = true">
-        <template #icon>
-          <n-icon>
-            <CloudUploadOutline/>
-          </n-icon>
-        </template>
-        批量导入
-      </n-button>
-      <n-button @click="refreshData">
-        <template #icon>
-          <n-icon>
-            <RefreshOutline/>
-          </n-icon>
-        </template>
-        刷新数据
-      </n-button>
+    <!-- 指标行 -->
+    <section class="metrics" style="--metric-cols: 5">
+      <div class="metric">
+        <span class="metric-label">应发工资</span>
+        <strong class="metric-value">{{ currentHcm ? money(currentHcm.gross_pay) : '—' }}</strong>
+        <span class="metric-sub">{{ hcmMonthLabel }} · HCM</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">实发工资</span>
+        <strong class="metric-value">{{ currentHcm ? money(currentHcm.net_pay) : '—' }}</strong>
+        <span class="metric-sub">到手工资</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">当月个税</span>
+        <strong class="metric-value">{{ money(hcmTax) }}</strong>
+        <span class="metric-sub">五险一金 {{ money(hcmInsurance) }}</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">年终奖均值</span>
+        <strong class="metric-value">{{ money(averageBonus) }}</strong>
+        <span class="metric-sub">我的记录</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">工资单覆盖</span>
+        <strong class="metric-value">{{ hcmRecords.length }}</strong>
+        <span class="metric-sub">个月 · {{ records.length }} 条自记</span>
+      </div>
+    </section>
+
+    <!-- 视图切换与筛选 -->
+    <div class="page-toolbar">
+      <nav class="view-tabs">
+        <button type="button" :class="{ active: activeView === 'hcm' }" @click="activeView = 'hcm'">
+          HCM 工资条 <span class="count">{{ hcmRecords.length }}</span>
+        </button>
+        <button type="button" :class="{ active: activeView === 'mine' }" @click="activeView = 'mine'">
+          我的记录 <span class="count">{{ records.length }}</span>
+        </button>
+      </nav>
+
+      <div v-if="activeView === 'mine'" class="toolbar-filters">
+        <n-select clearable v-model:value="selectedType" placeholder="记录类型" :options="typeOptions" size="small" />
+        <n-date-picker clearable v-model:value="selectedDate" type="month" placeholder="选择月份" size="small" />
+        <n-select clearable v-model:value="timeRange" placeholder="时间范围" :options="rangeOptions" size="small" />
+      </div>
+      <div v-else class="toolbar-filters">
+        <n-select clearable v-model:value="selectedHcmMonth" placeholder="选择工资月份" :options="hcmMonthOptions" size="small" />
+      </div>
     </div>
 
-    <!-- 数据筛选 -->
-    <div class="filter-section">
-      <n-select
-          clearable
-          v-model:value="selectedType"
-          placeholder="选择记录类型"
-          :options="typeOptions"
-          class="filter-select"
-      />
-      <n-date-picker
-          clearable
-          v-model:value="selectedDate"
-          type="month"
-          placeholder="选择月份"
-          class="filter-select"
-      />
+    <!-- HCM 工资条视图 -->
+    <div v-if="activeView === 'hcm'" class="workspace">
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>{{ hcmMonthLabel }} 工资条</h2>
+            <span>HCM Cloud · 原始明细</span>
+          </div>
+          <div class="payslip-summary">
+            <div><span>应发</span><strong>{{ money(currentHcm?.gross_pay) }}</strong></div>
+            <div><span>实发</span><strong>{{ money(currentHcm?.net_pay) }}</strong></div>
+            <div><span>扣减</span><strong>{{ money((currentHcm?.gross_pay || 0) - (currentHcm?.net_pay || 0)) }}</strong></div>
+          </div>
+        </div>
 
-      <n-select
-          clearable
-          v-model:value="timeRange"
-          placeholder="选择时间范围"
-          :options="rangeOptions"
-          class="filter-select"
-      />
+        <div v-if="hcmLoading" class="panel-empty">正在加载工资单…</div>
+        <div v-else-if="hcmError" class="panel-empty">HCM 工资单加载失败，请点击刷新重试</div>
+        <div v-else-if="!currentHcm" class="panel-empty">暂无 HCM 工资单数据</div>
+        <div v-else class="payslip-list">
+          <div v-for="group in hcmGroups" :key="group.name" class="payslip-group">
+            <button type="button" class="group-head" :aria-expanded="expandedGroups.includes(group.name)" @click="toggleGroup(group.name)">
+              <n-icon :size="14" class="group-caret">
+                <CaretUpOutline v-if="expandedGroups.includes(group.name)" />
+                <CaretDownOutline v-else />
+              </n-icon>
+              <span class="group-name">{{ group.name }}</span>
+              <span class="group-value">{{ money(group.value) }}</span>
+            </button>
+            <div v-if="expandedGroups.includes(group.name)" class="group-items">
+              <div v-for="item in group.items" :key="item.name" class="group-item">
+                <span :title="item.name">{{ item.name }}</span>
+                <strong>{{ money(item.value) }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>历史走势</h2>
+            <span>应发 / 实发 / 个税</span>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <v-chart :option="hcmChartOption" :style="{ width: '100%', height: chartHeight }" />
+        </div>
+        <div class="month-strip">
+          <span class="month-strip-label">月份</span>
+          <div class="month-strip-scroll">
+            <button
+                v-for="row in sortedHcm"
+                :key="row.year_month"
+                type="button"
+                :class="['month-link', { active: currentHcm && row.year_month === currentHcm.year_month }]"
+                @click="selectedHcmMonth = row.year_month"
+            >{{ row.year_month }}</button>
+          </div>
+        </div>
+      </section>
     </div>
 
-    <!-- 数据列表 -->
-    <div class="records-list">
-      <n-card size="small">
+    <!-- 我的记录视图 -->
+    <div v-else class="workspace">
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>收入记录</h2>
+            <span>{{ filteredRecords.length }} 条 · 税前金额</span>
+          </div>
+        </div>
         <card-list-view
             :columns="columns"
             :data="filteredRecords"
@@ -67,93 +151,36 @@
             :pagination="pagination"
             :get-cell-text="getCellText"
         >
-          <!-- 操作列卡片渲染 -->
           <template #actions="{ row }">
             <div class="card-action-btns">
-              <div class="icon-btn icon-btn-primary" @click="() => { viewingRecord = {...row}; showViewModal = true }" title="查看">
-                <n-icon :size="18"><EyeOutline /></n-icon>
-              </div>
-              <div class="icon-btn icon-btn-info" @click="() => { editingRecord = {...row}; showEditModal = true }" title="编辑">
-                <n-icon :size="18"><CreateOutline /></n-icon>
-              </div>
-              <div class="icon-btn icon-btn-error" @click="() => { deletingRecord = {...row}; showDeleteConfirm = true }" title="删除">
-                <n-icon :size="18"><TrashOutline /></n-icon>
-              </div>
+              <button type="button" class="icon-btn icon-btn-primary" aria-label="查看记录" @click="() => { viewingRecord = {...row}; showViewModal = true }" title="查看">
+                <n-icon :size="17"><EyeOutline /></n-icon>
+              </button>
+              <button type="button" class="icon-btn icon-btn-info" aria-label="编辑记录" @click="() => { editingRecord = {...row}; showEditModal = true }" title="编辑">
+                <n-icon :size="17"><CreateOutline /></n-icon>
+              </button>
+              <button type="button" class="icon-btn icon-btn-error" aria-label="删除记录" @click="() => { deletingRecord = {...row}; showDeleteConfirm = true }" title="删除">
+                <n-icon :size="17"><TrashOutline /></n-icon>
+              </button>
             </div>
           </template>
         </card-list-view>
-      </n-card>
-    </div>
+      </section>
 
-    <!-- 统计信息 -->
-    <div class="statistics-section">
-      <n-card size="small">
-        <h3>统计信息</h3>
-        <div class="stats-grid">
-          <div class="stat-item">
-            <n-statistic label="总金额" :value="totalAmount">
-              <template #suffix>
-                元
-              </template>
-            </n-statistic>
-          </div>
-          <div class="stat-item">
-            <n-statistic label="月薪平均" :value="averageSalary">
-              <template #suffix>
-                元
-              </template>
-            </n-statistic>
-          </div>
-          <div class="stat-item">
-            <n-statistic label="年终奖平均" :value="averageBonus" suffix="元">
-              <template #suffix>
-                元
-              </template>
-            </n-statistic>
-          </div>
-          <div class="stat-item">
-            <n-statistic label="平均年薪" :value="averageAnnualSalary" suffix="元">
-              <template #suffix>
-                元
-              </template>
-            </n-statistic>
-          </div>
+      <section class="panel">
+        <div class="panel-head chart-tabs">
+          <nav class="mini-tabs">
+            <button v-for="tab in [{key:'flow',label:'收入趋势'},{key:'area',label:'累计面积'},{key:'annual',label:'年度对比'},{key:'avg',label:'月均工资'}]" :key="tab.key" type="button" :class="{active: activeChart === tab.key}" @click="activeChart = tab.key">{{ tab.label }}</button>
+          </nav>
         </div>
-      </n-card>
+        <div class="chart-wrap">
+          <v-chart v-if="activeChart === 'flow'" :option="chartOption" :style="{ width: '100%', height: chartHeight }" />
+          <v-chart v-else-if="activeChart === 'area'" :option="areaChartOption" :style="{ width: '100%', height: chartHeight }" />
+          <v-chart v-else-if="activeChart === 'annual'" :option="annualBarChartOption" :style="{ width: '100%', height: chartHeight }" />
+          <v-chart v-else :option="annualAverageSalaryChartOption" :style="{ width: '100%', height: chartHeight }" />
+        </div>
+      </section>
     </div>
-
-    <!-- 主图表容器 -->
-    <!-- 一级分类资金变化趋势 -->
-    <div class="items-list">
-      <n-card size="small">
-        <v-chart :option="chartOption" :style="{ width: '100%', height: chartHeight }"></v-chart>
-      </n-card>
-    </div>
-
-    <!-- 面积图容器 -->
-    <!-- 一级分类资金变化趋势 -->
-    <div class="items-list">
-      <n-card size="small">
-        <v-chart :option="areaChartOption" :style="{ width: '100%', height: chartHeight }"></v-chart>
-      </n-card>
-    </div>
-
-    <!-- 年度收入柱状图容器 -->
-    <!-- 一级分类资金变化趋势 -->
-    <div class="items-list">
-      <n-card size="small">
-        <v-chart :option="annualBarChartOption" :style="{ width: '100%', height: chartHeight }"></v-chart>
-      </n-card>
-    </div>
-
-    <!-- 年维度月均工资图表容器 -->
-    <!-- 一级分类资金变化趋势 -->
-    <div class="items-list">
-      <n-card size="small">
-        <v-chart :option="annualAverageSalaryChartOption" :style="{ width: '100%', height: chartHeight }"></v-chart>
-      </n-card>
-    </div>
-
 
     <!-- 新增记录弹窗 -->
     <n-modal
@@ -230,12 +257,12 @@
     >
       <div class="batch-import-container">
         <div class="import-info">
-          <p>请上传CSV或Excel格式的文件，文件应包含以下列：</p>
+          <p>请上传 CSV 或 Excel 格式的文件，文件应包含以下列：</p>
           <ul>
-            <li><strong>amount</strong>: 金额（数字）</li>
-            <li><strong>type</strong>: 类型（salary/月薪 或 bonus/年终奖）</li>
-            <li><strong>record_date</strong>: 工资月份（YYYY-MM-DD）</li>
-            <li><strong>description</strong>: 描述（可选）</li>
+            <li><strong>amount</strong>：金额（数字）</li>
+            <li><strong>type</strong>：类型（salary/月薪 或 bonus/年终奖）</li>
+            <li><strong>record_date</strong>：工资月份（YYYY-MM-DD）</li>
+            <li><strong>description</strong>：描述（可选）</li>
           </ul>
         </div>
 
@@ -255,11 +282,10 @@
                 :loading="importing"
                 @click="triggerFileInput"
             >
-              {{ importing ? '解析中...' : '选择CSV/Excel文件' }}
+              {{ importing ? '解析中…' : '选择CSV/Excel文件' }}
             </n-button>
 
             <n-button
-                type="info"
                 size="small"
                 @click="downloadTemplate"
             >
@@ -308,6 +334,7 @@ use([
 ])
 import {
   fetchRecords,
+  fetchHcmRecords,
   addRecord,
   updateRecord,
   deleteRecord,
@@ -366,6 +393,74 @@ const selectedDate = ref(null)
 // 图表相关状态
 const timeRange = ref('all') // 'all', '1y', '3y', 'thisYear'
 const chartHeight = computed(() => isMobile.value ? '250px' : '350px')
+
+// ===== HCM 工资条集成（与 salary_records 共用本页） =====
+const activeView = ref('hcm')
+const activeChart = ref('flow')
+const hcmRecords = ref([])
+const hcmLoading = ref(false)
+const hcmError = ref(false)
+const selectedHcmMonth = ref(null)
+const expandedGroups = ref(['应发工资', '五险一金个人缴纳', '个税缴纳'])
+
+const money = (v) => new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v) || 0)
+
+const sortedHcm = computed(() => [...hcmRecords.value].sort((a, b) => String(b.year_month).localeCompare(String(a.year_month))))
+const hcmMonthOptions = computed(() => sortedHcm.value.map((r) => ({ label: r.year_month, value: r.year_month })))
+const currentHcm = computed(() => sortedHcm.value.find((r) => r.year_month === selectedHcmMonth.value) || sortedHcm.value[0] || null)
+const hcmMonthLabel = computed(() => currentHcm.value?.year_month || '暂无数据')
+
+const hcmGroupValue = (row, name) => {
+  const group = Array.isArray(row?.raw_data) ? row.raw_data.find((g) => g?.name === name) : null
+  return Number(group?.value) || 0
+}
+const hcmTax = computed(() => hcmGroupValue(currentHcm.value, '个税缴纳'))
+const hcmInsurance = computed(() => hcmGroupValue(currentHcm.value, '五险一金个人缴纳'))
+
+const hcmGroups = computed(() => {
+  const raw = currentHcm.value?.raw_data
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((g) => g && g.name && !String(g.name).startsWith('如有疑问'))
+    .map((g) => ({
+      name: g.name,
+      value: Number(g.value) || 0,
+      items: (Array.isArray(g.detail) ? g.detail : Array.isArray(g.entry) ? g.entry : [])
+        .filter((it) => it && it.name && it.value !== null && String(it.value).trim() !== '')
+        .map((it) => ({ name: it.name, value: Number(it.value) || 0 }))
+    }))
+})
+
+const hcmChartOption = computed(() => {
+  const rows = [...hcmRecords.value].sort((a, b) => String(a.year_month).localeCompare(String(b.year_month)))
+  const labels = rows.map((r) => r.year_month)
+  return {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', valueFormatter: (v) => `${Number(v).toFixed(2)} 元` },
+    legend: { data: ['应发', '实发', '个税'], bottom: 0, textStyle: { color: '#4B5563', fontSize: 11 } },
+    grid: { left: 8, right: 8, top: 16, bottom: 36, containLabel: true },
+    xAxis: {
+      type: 'category', data: labels, boundaryGap: false,
+      axisLabel: { color: '#9CA3AF', fontSize: 10, interval: Math.max(0, Math.floor(labels.length / 8)) },
+      axisLine: { lineStyle: { color: '#ECECF0' } }, axisTick: { show: false }
+    },
+    yAxis: [
+      { type: 'value', axisLabel: { color: '#9CA3AF', fontSize: 10, formatter: (v) => { const n = Number(v); if (n === 0) return '0'; return Math.abs(n) >= 10000 ? `${(n / 10000).toFixed(1)}万` : n.toLocaleString('zh-CN') } }, splitLine: { lineStyle: { color: '#F4F4F5' } } },
+      { type: 'value', axisLabel: { color: '#D97706', fontSize: 10 }, splitLine: { show: false } }
+    ],
+    series: [
+      { name: '应发', type: 'line', smooth: true, symbol: 'none', data: rows.map((r) => Number(r.gross_pay) || 0), lineStyle: { width: 2, color: '#E5484D' }, itemStyle: { color: '#E5484D' } },
+      { name: '实发', type: 'line', smooth: true, symbol: 'none', data: rows.map((r) => Number(r.net_pay) || 0), lineStyle: { width: 2, color: '#0E9F6E' }, itemStyle: { color: '#0E9F6E' } },
+      { name: '个税', type: 'bar', yAxisIndex: 1, data: rows.map((r) => hcmGroupValue(r, '个税缴纳')), barMaxWidth: 6, itemStyle: { color: 'rgba(217, 119, 6, 0.5)', borderRadius: [2, 2, 0, 0] } }
+    ]
+  }
+})
+
+const toggleGroup = (name) => {
+  const i = expandedGroups.value.indexOf(name)
+  if (i >= 0) expandedGroups.value.splice(i, 1)
+  else expandedGroups.value.push(name)
+}
 
 
 // 弹窗状态
@@ -897,7 +992,7 @@ const chartOption = computed(() => {
         smooth: true,
         symbol: 'none', // 移除折线上的点
         // itemStyle: {
-        //   color: '#f53f3f'
+        //   color: '#E5484D'
         // }
       },
       {
@@ -908,7 +1003,7 @@ const chartOption = computed(() => {
         smooth: true,
         symbol: 'none', // 移除折线上的点
         // itemStyle: {
-        //   color: '#18a058'
+        //   color: '#0E9F6E'
         // }
       }
     ]
@@ -971,8 +1066,8 @@ const areaChartOption = computed(() => {
         smooth: true,
         symbol: 'none',
         lineStyle: {
-          color: '#18a058',
-          width: 1
+          color: '#E5484D',
+          width: 1.5
         },
         areaStyle: {
           color: {
@@ -982,8 +1077,8 @@ const areaChartOption = computed(() => {
             x2: 0,
             y2: 1,
             colorStops: [
-              {offset: 0, color: 'rgba(24, 160, 88, 0.3)'},
-              {offset: 1, color: 'rgba(24, 160, 88, 0.05)'}
+              {offset: 0, color: 'rgba(229, 72, 77, 0.26)'},
+              {offset: 1, color: 'rgba(229, 72, 77, 0.02)'}
             ]
           }
         }
@@ -1061,8 +1156,8 @@ const annualBarChartOption = computed(() => {
             x2: 0,
             y2: 1,
             colorStops: [
-              {offset: 0, color: '#3b82f6'},
-              {offset: 1, color: '#1d4ed8'}
+              {offset: 0, color: '#E5484D'},
+              {offset: 1, color: '#C22E34'}
             ]
           }
         },
@@ -1075,8 +1170,8 @@ const annualBarChartOption = computed(() => {
               x2: 0,
               y2: 1,
               colorStops: [
-                {offset: 0, color: '#18a058'},
-                {offset: 1, color: '#85ce61'}
+                {offset: 0, color: '#C22E34'},
+                {offset: 1, color: '#F28166'}
               ]
             }
           }
@@ -1090,11 +1185,11 @@ const annualBarChartOption = computed(() => {
         symbol: 'circle',
         symbolSize: 6,
         lineStyle: {
-          color: '#f53f3f',
+          color: '#111827',
           width: 2
         },
         itemStyle: {
-          color: '#f53f3f',
+          color: '#111827',
           borderColor: '#fff',
           borderWidth: 2
         },
@@ -1157,8 +1252,8 @@ const annualAverageSalaryChartOption = computed(() => {
             x2: 0,
             y2: 1,
             colorStops: [
-              {offset: 0, color: '#ff9800'},
-              {offset: 1, color: '#f57c00'}
+              {offset: 0, color: '#E5484D'},
+              {offset: 1, color: '#C22E34'}
             ]
           }
         },
@@ -1171,7 +1266,7 @@ const annualAverageSalaryChartOption = computed(() => {
               x2: 0,
               y2: 1,
               colorStops: [
-                {offset: 0, color: '#18a058'},
+                {offset: 0, color: '#0E9F6E'},
                 {offset: 1, color: '#85ce61'}
               ]
             }
@@ -1186,11 +1281,11 @@ const annualAverageSalaryChartOption = computed(() => {
         symbol: 'circle',
         symbolSize: 6,
         lineStyle: {
-          color: '#3b82f6',
+          color: '#111827',
           width: 2
         },
         itemStyle: {
-          color: '#3b82f6',
+          color: '#111827',
           borderColor: '#fff',
           borderWidth: 2
         },
@@ -1214,12 +1309,12 @@ const columns = [
   {
     title: '记录类型',
     key: 'type',
-    width: labelWidth,
+    minWidth: 88,
     render(row) {
 // 使用图标表示类型
       const icon = row.type === 'salary' ?
-          h(NIcon, {size: 20, color: '#2080f0'}, {default: () => h(CashOutline)}) :
-          h(NIcon, {size: 20, color: '#f53f3f'}, {default: () => h(GiftOutline)})
+          h(NIcon, {size: 16, color: '#E5484D'}, {default: () => h(CashOutline)}) :
+          h(NIcon, {size: 16, color: '#E5484D'}, {default: () => h(GiftOutline)})
       const text = h('span', {
         style: {marginLeft: '8px', fontSize: '12px'} // 调整文字样式和间距
       }, row.type === 'salary' ? '月薪' : '年终奖');
@@ -1235,15 +1330,15 @@ const columns = [
   {
     title: '金额',
     key: 'amount',
-    width: valueWidth,
+    minWidth: 108,
     render(row) {
-      return `${row.amount.toFixed(2)}元`
+      return `${Number(row.amount).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}元`
     }
   },
   {
     title: '工资月份',
     key: 'record_date',
-    width: labelWidth,
+    minWidth: 88,
     render(row) {
       return new Date(row.record_date).toLocaleDateString()
     }
@@ -1251,58 +1346,58 @@ const columns = [
   {
     title: '增长',
     key: 'growth',
-    width: valueWidth,
+    minWidth: 108,
     render(row) {
       const value = parseFloat(row.growth || 0)
       const isNegative = value < 0
-      const displayValue = Math.abs(value).toFixed(2)
+      const displayValue = `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`
       const icon = isNegative ?
-          h(NIcon, {size: 14, color: '#18a058'}, {default: () => h(CaretDownOutline)}) :
-          h(NIcon, {size: 14, color: '#f53f3f'}, {default: () => h(CaretUpOutline)})
+          h(NIcon, {size: 14, color: '#0E9F6E'}, {default: () => h(CaretDownOutline)}) :
+          h(NIcon, {size: 14, color: '#E5484D'}, {default: () => h(CaretUpOutline)})
       return h('div', {
         class: 'growth-item',
-        style: {color: isNegative ? '#18a058' : '#f53f3f'}
+        style: {color: isNegative ? '#0E9F6E' : '#E5484D'}
       }, [icon, ` ${displayValue}元`])
     }
   },
   {
     title: '环比',
     key: 'mom',
-    width: percentWidth,
+    minWidth: 82,
     render(row) {
       const value = parseFloat(row.mom || 0)
       const isNegative = value < 0
-      const displayValue = Math.abs(value).toFixed(2)
+      const displayValue = `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`
       const icon = isNegative ?
-          h(NIcon, {size: 14, color: '#18a058'}, {default: () => h(CaretDownOutline)}) :
-          h(NIcon, {size: 14, color: '#f53f3f'}, {default: () => h(CaretUpOutline)})
+          h(NIcon, {size: 14, color: '#0E9F6E'}, {default: () => h(CaretDownOutline)}) :
+          h(NIcon, {size: 14, color: '#E5484D'}, {default: () => h(CaretUpOutline)})
       return h('div', {
         class: 'growth-item',
-        style: {color: isNegative ? '#18a058' : '#f53f3f'}
+        style: {color: isNegative ? '#0E9F6E' : '#E5484D'}
       }, [icon, ` ${displayValue}%`])
     }
   },
   {
     title: '同比',
     key: 'yoy',
-    width: percentWidth,
+    minWidth: 82,
     render(row) {
       const value = parseFloat(row.yoy || 0)
       const isNegative = value < 0
-      const displayValue = Math.abs(value).toFixed(2)
+      const displayValue = `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`
       const icon = isNegative ?
-          h(NIcon, {size: 14, color: '#18a058'}, {default: () => h(CaretDownOutline)}) :
-          h(NIcon, {size: 14, color: '#f53f3f'}, {default: () => h(CaretUpOutline)})
+          h(NIcon, {size: 14, color: '#0E9F6E'}, {default: () => h(CaretDownOutline)}) :
+          h(NIcon, {size: 14, color: '#E5484D'}, {default: () => h(CaretUpOutline)})
       return h('div', {
         class: 'growth-item',
-        style: {color: isNegative ? '#18a058' : '#f53f3f'}
+        style: {color: isNegative ? '#0E9F6E' : '#E5484D'}
       }, [icon, ` ${displayValue}%`])
     }
   },
   {
     title: '',
     key: 'actions',
-    width: valueWidth, // 纯图标列宽可更小
+    minWidth: 108, // 纯图标列宽可更小
     render(row) {
       return h('div', {class: 'actions-cell'}, [
         // 查看图标按钮（原生 div + NIcon）
@@ -1345,14 +1440,26 @@ const columns = [
 // 数据加载
 const loadData = async () => {
   loading.value = true
+  hcmLoading.value = true
+  hcmError.value = false
   try {
-    records.value = await fetchRecords()
+    const [salaryRows, hcmRows] = await Promise.all([
+      fetchRecords().catch((e) => { console.error('薪资记录加载失败:', e); message.error('薪资记录加载失败: ' + e.message); return [] }),
+      fetchHcmRecords().catch((e) => { console.error('HCM 工资单加载失败:', e); hcmError.value = true; return [] })
+    ])
+    records.value = salaryRows
+    hcmRecords.value = hcmRows
+    if (hcmRows.length && !selectedHcmMonth.value) {
+      selectedHcmMonth.value = hcmRows[0].year_month
+    }
   } catch (error) {
     console.error('加载失败:', error)
     message.error('数据加载失败: ' + error.message)
     records.value = []
+    hcmRecords.value = []
   } finally {
     loading.value = false
+    hcmLoading.value = false
   }
 }
 
@@ -1551,413 +1658,327 @@ const downloadTemplate = () => {
 </script>
 
 <style scoped>
-.salary-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px 10px;
-  min-height: calc(100vh - 120px);
+/* 页面骨架（背景、页面头、按钮、指标行、面板、筛选、图标按钮）来自公共 component.css */
+.salary-page {
+    background: transparent;
+    min-height: auto;
 }
 
-.salary-container h2 {
-  font-size: 1.5rem;
-  font-weight: 600;
-  margin: 0 0 20px 0;
-  color: #333;
-  text-align: center;
-}
-
-.filter-select {
-  min-width: 150px;
-  flex: 1;
-  max-width: 250px;
-}
-
-/* 移动端适配 */
-@media (max-width: 768px) {
-  .salary-container {
-    padding: 15px 8px;
-  }
-
-  .salary-container h2 {
-    font-size: 1.25rem;
-    margin-bottom: 15px;
-  }
-
-  .action-buttons {
-    gap: 8px;
-    margin-bottom: 15px;
-    justify-content: center;
-  }
-
-  .filter-section {
-    gap: 8px;
-    margin-bottom: 15px;
-    padding: 12px;
-  }
-
-  .filter-select {
-    min-width: 120px;
-    max-width: 100%;
-  }
-}
-
-.records-list {
-  margin-bottom: 30px;
-}
-
-.records-list :deep(.n-card) {
-  border-radius: 8px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-  border: 1px solid #e9ecef;
-}
-
-.actions-cell {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-}
-
-:deep(.actions-cell .n-button) {
-  display: inline-flex !important;
-  opacity: 1 !important;
-}
-
-.stats-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #e9ecef;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.stats-header h3 {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #333;
-}
-
-.time-range-selector {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.time-range-selector span {
-  font-size: 0.85rem;
-  color: #666;
-}
-
-.chart-container {
-  margin-bottom: 20px;
-}
-
-/* 移动端适配 */
-@media (max-width: 768px) {
-  .stats-header {
+/* 单栏工作区：主数据在上、图表在下 */
+.workspace {
+    display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    margin-bottom: 15px;
-    padding-bottom: 10px;
-    gap: 8px;
-  }
+    gap: 16px;
+}
 
-  .stats-header h3 {
-    font-size: 1rem;
+.payslip-summary {
+    display: flex;
+    gap: 28px;
+    flex-wrap: wrap;
+}
+
+.payslip-summary > div {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+}
+
+.payslip-summary span {
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+.payslip-summary strong {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+}
+
+/* 工资条明细：干净的分组行 + 两列明细 */
+.payslip-list {
+    padding: 4px 22px 12px;
+}
+
+.payslip-group:last-child .group-head {
+    border-bottom: 0;
+}
+
+.group-head {
+    display: flex;
+    align-items: center;
+    gap: 9px;
     width: 100%;
-    text-align: center;
-  }
-
-  .time-range-selector {
-    width: 100%;
-    justify-content: center;
-    gap: 5px;
-  }
-
-  .time-range-selector span {
-    font-size: 0.75rem;
-  }
-
-  .stats-grid {
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 15px;
-    margin-bottom: 15px;
-  }
-
-  .chart-container {
-    margin-bottom: 15px;
-  }
-
-  /* 调整图表容器高度 */
-  .chart {
-    height: 300px !important;
-  }
+    padding: 13px 0;
+    border: 0;
+    border-bottom: 1px solid var(--color-border);
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    user-select: none;
 }
 
-.limit-settings-form {
-  margin-top: 15px;
-  padding-top: 15px;
-  border-top: 1px solid #e9ecef;
+.group-head:hover .group-name {
+    color: var(--color-brand);
 }
 
-/* 上下限设置表单样式 */
-:deep(.limit-settings-form) {
-  background-color: #f8f9fa;
-  padding: 15px;
-  border-radius: 8px;
-  border: 1px solid #e9ecef;
-  overflow-x: auto;
+.group-head:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 4px;
 }
 
-:deep(.limit-item) {
-  margin-bottom: 15px;
-  display: flex;
-  align-items: flex-start;
-  gap: 15px;
-  flex-wrap: wrap;
+.group-caret {
+    color: var(--color-text-muted) !important;
+    flex-shrink: 0;
 }
 
-:deep(.limit-item h4) {
-  margin: 0 0 8px 0;
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: #333;
-  width: 80px;
-  flex-shrink: 0;
-  min-width: 80px;
+.group-name {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text);
+    transition: color 0.15s ease;
 }
 
-:deep(.limit-inputs) {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex: 1;
-  min-width: 200px;
+.group-value {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
 }
 
-:deep(.limit-actions) {
-  margin-top: 15px;
-  display: flex;
-  gap: 10px;
-  justify-content: center;
-  padding-top: 15px;
-  border-top: 1px solid #e9ecef;
-  flex-wrap: wrap;
+.group-items {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 340px));
+    justify-content: start;
+    column-gap: 56px;
+    padding: 4px 0 10px 23px;
+    border-bottom: 1px solid var(--color-border);
 }
 
-/* 移动端适配 */
-@media (max-width: 768px) {
-  :deep(.limit-settings-form) {
-    padding: 12px;
-  }
-
-  :deep(.limit-item) {
-    margin-bottom: 12px;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-  }
-
-  :deep(.limit-item h4) {
-    margin: 0 0 5px 0;
-    width: auto;
-    min-width: auto;
-  }
-
-  :deep(.limit-inputs) {
-    gap: 8px;
-    min-width: auto;
-  }
-
-  :deep(.limit-actions) {
-    margin-top: 12px;
-    padding-top: 12px;
-    gap: 8px;
-  }
+.group-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 6px 0;
+    font-size: 12.5px;
+    color: var(--color-text-secondary);
 }
 
-/* 移动端适配 */
-@media (max-width: 768px) {
-  .stat-item {
-    padding: 15px 10px;
-  }
+.group-item span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
+.group-item strong {
+    color: var(--color-text);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+/* 图表区 */
+.chart-tabs {
+    padding: 12px 22px;
+    align-items: center;
+}
+
+.toolbar-filters :deep(.n-select),
+.toolbar-filters :deep(.n-date-picker) {
+    width: 150px;
+    flex: none;
+}
+
+/* 月份切换：紧凑轻量 */
+.month-strip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 22px;
+    border-top: 1px solid var(--color-border);
+}
+
+.month-strip-label {
+    font-size: 11px;
+    color: var(--color-text-muted);
+    flex-shrink: 0;
+}
+
+.month-strip-scroll {
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    flex: 1;
+    scrollbar-width: thin;
+    mask-image: linear-gradient(to right, #000 92%, transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 92%, transparent);
+}
+
+.month-link {
+    flex: none;
+    border: 0;
+    background: none;
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+
+.month-link:hover {
+    background: var(--color-bg-soft);
+    color: var(--color-text);
+}
+
+.month-link.active {
+    background: var(--color-brand-soft);
+    color: var(--color-brand);
+    font-weight: 600;
+}
+
+.month-link:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 1px;
+}
+
+/* 弹窗内容 */
 .batch-import-container {
-  max-width: 500px;
-  margin: 0 auto;
+    max-width: 500px;
+    margin: 0 auto;
 }
 
 .import-info {
-  margin-bottom: 25px;
-  padding: 20px;
-  background-color: #f8f9fa;
-  border-radius: 8px;
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    background-color: var(--color-bg-soft);
+    border-radius: var(--radius-small);
+}
+
+.import-info p {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+}
+
+.import-info ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 12px;
+    color: var(--color-text-muted);
+    line-height: 1.8;
 }
 
 .file-upload-section {
-  margin-bottom: 25px;
-  text-align: center;
+    margin-bottom: 16px;
+    text-align: center;
 }
 
 .upload-buttons-wrapper {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.import-result {
+    margin-top: 8px;
 }
 
 .delete-confirm-content {
-  padding: 20px 0;
+    padding: 8px 0;
+}
+
+.delete-confirm-content p {
+    margin: 6px 0;
+    font-size: 13px;
+    color: var(--color-text-secondary);
 }
 
 .record-info {
-  color: #666;
-  margin: 8px 0;
-  font-size: 0.9rem;
+    color: var(--color-text-muted);
+    margin: 8px 0;
+    font-size: 12px;
 }
 
-/* 响应式 */
-@media (max-width: 768px) {
-  .salary-container {
-    padding: 20px 15px;
-  }
-
-  .action-buttons {
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .filter-section {
-    flex-direction: column;
-    gap: 10px;
-    padding: 15px;
-  }
-
-  .filter-select {
-    width: 100%;
-    max-width: 100%;
-  }
-
-  .stats-grid {
-    grid-template-columns: 1fr;
-    gap: 15px;
-  }
+/* 表格单元格对齐 */
+:deep(.n-data-table-th:first-child),
+:deep(.n-data-table-td:first-child) {
+    padding-left: 22px !important;
 }
 
-/* 操作列容器 */
+:deep(.n-data-table-th:last-child),
+:deep(.n-data-table-td:last-child) {
+    padding-right: 22px !important;
+}
+
+:deep(.n-data-table-td) {
+    vertical-align: middle !important;
+}
+
+:deep(.growth-item) {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
 :deep(.actions-cell) {
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  gap: 8px !important; /* 图标按钮间距 */
-  width: 100% !important;
-  padding: 4px 0;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 4px !important;
+    width: 100% !important;
+    padding: 0;
 }
 
-/* 通用图标按钮样式 */
-:deep(.icon-btn) {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%; /* 圆形 */
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border: none;
-  outline: none;
+@media (max-width: 1180px) {
+    .metrics {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
-/* 主色调（查看） */
-:deep(.icon-btn-primary) {
-  color: #18a058;
-}
-
-:deep(.icon-btn-primary:hover) {
-  background-color: #14874b;
-  box-shadow: 0 2px 8px rgba(24, 160, 88, 0.3);
-  transform: scale(1.05);
-}
-
-/* 信息色（编辑） */
-:deep(.icon-btn-info) {
-  color: #2080f0;
-}
-
-:deep(.icon-btn-info:hover) {
-  background-color: #1870e0;
-  box-shadow: 0 2px 8px rgba(32, 128, 240, 0.3);
-  transform: scale(1.05);
-}
-
-/* 错误色（删除） */
-:deep(.icon-btn-error) {
-  color: #f53f3f;
-}
-
-:deep(.icon-btn-error:hover) {
-  background-color: #e03535;
-  box-shadow: 0 2px 8px rgba(245, 63, 63, 0.3);
-  transform: scale(1.05);
-}
-
-/* 点击反馈 */
-:deep(.icon-btn:active) {
-  transform: scale(0.95);
-}
-
-/* 卡片操作按钮 */
-.card-action-btns {
-  display: flex;
-  gap: 4px;
-  justify-content: flex-end;
-  align-items: center;
-}
-
-.card-action-btns .icon-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border: none;
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
-  color: #aaa;
-}
-
-.card-action-btns .icon-btn:active {
-  transform: scale(0.92);
-}
-
-.card-action-btns .icon-btn-primary:active {
-  color: #18a058;
-  background-color: rgba(24, 160, 88, 0.1);
-}
-
-.card-action-btns .icon-btn-info:active {
-  color: #2080f0;
-  background-color: rgba(32, 128, 240, 0.1);
-}
-
-.card-action-btns .icon-btn-error:active {
-  color: #f53f3f;
-  background-color: rgba(245, 63, 63, 0.1);
+@media (max-width: 900px) {
+    .group-items {
+        grid-template-columns: 1fr;
+    }
 }
 
 @media (max-width: 768px) {
-  .card-action-btns {
-    width: 100%;
-    justify-content: flex-end;
-    gap: 6px;
-  }
+    .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .payslip-list {
+        padding: 0 16px 8px;
+    }
+
+    .payslip-summary {
+        gap: 16px;
+    }
+
+    .page-actions {
+        width: 100%;
+    }
+
+    .toolbar-filters :deep(.n-select),
+    .toolbar-filters :deep(.n-date-picker) {
+        width: 150px;
+    }
+
+    .card-action-btns {
+        width: 100%;
+        justify-content: flex-end;
+        gap: 6px;
+    }
+
+    .month-strip {
+        padding: 10px 16px;
+    }
 }
 </style>
