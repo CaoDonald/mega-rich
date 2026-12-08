@@ -27,3 +27,23 @@ dist-ssr
 *.sw?
 .env
 .mcp.json
+
+# AI 工具生成的文档与本地配置（非项目代码）
+.agents/
+.claude/skills/
+.claude/commands/
+.claude/settings.local.json
+.codex/
+components.d.ts
+skills-lock.json
+package-lock.json
+openspec/
+CLAUDE.md
+CODEBUDDY.md
+
+# 浏览器自动化与临时文件
+.playwright-cli/
+temp/
+import/
+sql/
+supabase/
