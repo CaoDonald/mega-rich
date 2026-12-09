@@ -958,6 +958,123 @@ const currentMonthItems = computed(() => {
   })
 })
 
+// ===== 饼图 tooltip 的上月占比对比（仅增强 tooltip，不改图形结构） =====
+// 当前饼图实际展示的月份
+const currentMonthKey = computed(() => {
+  if (currentMonthItems.value.length > 0) {
+    const d = new Date(currentMonthItems.value[0].record_date)
+    return { year: d.getFullYear(), month: d.getMonth() }
+  }
+  if (selectedDate.value) {
+    const d = new Date(selectedDate.value)
+    return { year: d.getFullYear(), month: d.getMonth() }
+  }
+  const now = new Date()
+  return { year: now.getFullYear(), month: now.getMonth() }
+})
+
+// 上月条目：从全量数据取（filteredItems 已被选中月份过滤过），沿用相同分类筛选
+const previousMonthItems = computed(() => {
+  const { year, month } = currentMonthKey.value
+  const prev = new Date(year, month - 1, 1)
+  const py = prev.getFullYear()
+  const pm = prev.getMonth()
+  let result = items.value.filter(item => {
+    const d = new Date(item.record_date)
+    return d.getFullYear() === py && d.getMonth() === pm
+  })
+  if (selectedCategory.value) {
+    const subIds = subcategories.value
+      .filter(s => s.category_id === selectedCategory.value)
+      .map(s => s.id)
+    result = result.filter(item => subIds.includes(item.subcategory_id))
+  }
+  if (selectedSubcategory.value) {
+    result = result.filter(item => item.subcategory_id === selectedSubcategory.value)
+  }
+  return result
+})
+
+// 上月一级/二级分类金额与占比，口径与当前饼图一致
+const previousPieStats = computed(() => {
+  const build = (source, positive) => {
+    const primary = new Map()
+    const secondary = new Map()
+    source.forEach(item => {
+      const raw = Number(item.amount) || 0
+      if (positive ? raw <= 0 : raw >= 0) return
+      const value = positive ? raw : Math.abs(raw)
+      const sub = subcategories.value.find(s => s.id === item.subcategory_id)
+      if (!sub) return
+      const cat = categories.value.find(c => c.id === sub.category_id)
+      if (!cat) return
+      primary.set(cat.name, (primary.get(cat.name) || 0) + value)
+      secondary.set(sub.name, (secondary.get(sub.name) || 0) + value)
+    })
+    const pTotal = Array.from(primary.values()).reduce((sum, v) => sum + v, 0)
+    const sTotal = Array.from(secondary.values()).reduce((sum, v) => sum + v, 0)
+    const toStats = (map, total) => {
+      const result = new Map()
+      map.forEach((v, k) => result.set(k, { amount: v, percent: total > 0 ? (v / total) * 100 : 0 }))
+      return result
+    }
+    return { primary: toStats(primary, pTotal), secondary: toStats(secondary, sTotal) }
+  }
+  return {
+    asset: build(previousMonthItems.value, true),
+    liability: build(previousMonthItems.value, false)
+  }
+})
+
+// 标签：本月占比后面跟上月占比，本月占比按涨跌着色（涨绿跌红）
+const buildPieLabel = (prevStats, isPrimary) => {
+  const level = isPrimary ? 'primary' : 'secondary'
+  return {
+    ...pieChartCommonConfig.series[isPrimary ? 0 : 1].label,
+    formatter: (params) => {
+      const prev = prevStats?.[level]?.get(params.name)
+      const cur = params.percent
+      let pctText
+      if (!prev) {
+        pctText = `${cur}%`
+      } else {
+        const change = parseFloat((cur - prev.percent).toFixed(2))
+        const style = change > 0 ? 'up' : change < 0 ? 'down' : 'flat'
+        pctText = `{${style}|${cur}%} ({prev|${prev.percent.toFixed(1)}%})`
+      }
+      return isPrimary ? pctText : `${params.name}\n${pctText}`
+    },
+    rich: {
+      up: { color: '#16A34A', fontWeight: 'bold', fontSize: 11 },
+      down: { color: '#DC2626', fontWeight: 'bold', fontSize: 11 },
+      flat: { color: '#4B5563', fontWeight: 'bold', fontSize: 11 },
+      prev: { color: '#9CA3AF', fontSize: 10 }
+    }
+  }
+}
+
+// 悬浮详情：本月金额/占比 + 上月金额/占比 + 变化百分点（涨绿跌红）
+const buildPieTooltip = (prevStats) => ({
+  ...pieChartCommonConfig.tooltip,
+  formatter: (params) => {
+    const name = params.name
+    const level = params.seriesIndex === 0 ? 'primary' : 'secondary'
+    const prev = prevStats?.[level]?.get(name)
+    const fmt = n => Number(n).toLocaleString('zh-CN', { maximumFractionDigits: 2 })
+    let html = `<div style="line-height:1.6"><b>${name}</b><br/>本月 ${fmt(params.value)} 元 · ${params.percent}%`
+    if (prev) {
+      const change = parseFloat((params.percent - prev.percent).toFixed(2))
+      const color = change > 0 ? '#16A34A' : change < 0 ? '#DC2626' : '#fff'
+      const arrow = change > 0 ? '↑' : change < 0 ? '↓' : ''
+      html += `<br/>上月 ${fmt(prev.amount)} 元 · ${prev.percent.toFixed(2)}%`
+      html += `<br/>占比变化 <span style="color:${color}">${change > 0 ? '+' : ''}${change}pct ${arrow}</span>`
+    } else {
+      html += '<br/>上月 —'
+    }
+    return html + '</div>'
+  }
+})
+
 // 资产占比数据 - 嵌套饼图
 const assetPieData = computed(() => {
   // 1. 准备基础数据结构
@@ -1055,14 +1172,15 @@ const liabilityPieData = computed(() => {
         .sort((a, b) => b.value - a.value)
   }
 })
-// 资产占比饼图配置 - 嵌套饼图
+// 资产占比饼图配置 - 内环一级（原样），外环二级带上月占比对比
 const assetPieOption = computed(() => {
+  const stats = previousPieStats.value.asset
   return {
     title: {
       ...pieChartCommonConfig.title,
       text: '资产'
     },
-    tooltip: pieChartCommonConfig.tooltip,
+    tooltip: buildPieTooltip(stats),
     legend: pieChartCommonConfig.legend,
     series: [
       {
@@ -1071,20 +1189,22 @@ const assetPieOption = computed(() => {
       },
       {
         ...pieChartCommonConfig.series[1],
+        label: buildPieLabel(stats, false),
         data: assetPieData.value.secondary,
       }
     ]
   }
 })
 
-// 负债占比饼图配置 - 嵌套饼图
+// 负债占比饼图配置 - 内环一级（原样），外环二级带上月占比对比
 const liabilityPieOption = computed(() => {
+  const stats = previousPieStats.value.liability
   return {
     title: {
       ...pieChartCommonConfig.title,
       text: '负债'
     },
-    tooltip: pieChartCommonConfig.tooltip,
+    tooltip: buildPieTooltip(stats),
     legend: pieChartCommonConfig.legend,
     series: [
       {
@@ -1093,6 +1213,7 @@ const liabilityPieOption = computed(() => {
       },
       {
         ...pieChartCommonConfig.series[1],
+        label: buildPieLabel(stats, false),
         data: liabilityPieData.value.secondary,
       }
     ]

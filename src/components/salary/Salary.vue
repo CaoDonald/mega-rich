@@ -97,12 +97,16 @@
                 <CaretDownOutline v-else />
               </n-icon>
               <span class="group-name">{{ group.name }}</span>
-              <span class="group-value">{{ money(group.value) }}</span>
+              <span class="group-value" :class="valueTrendClass(group.value, group.prevValue, group.isCumulative)">{{ money(group.value) }}</span>
+              <span class="val-prev" :class="{ 'val-prev-same': group.prevValue === group.value }">({{ group.prevValue == null ? '—' : money(group.prevValue) }})</span>
             </button>
             <div v-if="expandedGroups.includes(group.name)" class="group-items">
               <div v-for="item in group.items" :key="item.name" class="group-item">
                 <span :title="item.name">{{ item.name }}</span>
-                <strong>{{ money(item.value) }}</strong>
+                <span class="item-values">
+                  <strong :class="valueTrendClass(item.value, item.prevValue, item.isCumulative)">{{ money(item.value) }}</strong>
+                  <span class="val-prev" :class="{ 'val-prev-same': item.prevValue === item.value }">({{ item.prevValue == null ? '—' : money(item.prevValue) }})</span>
+                </span>
               </div>
             </div>
           </div>
@@ -119,19 +123,78 @@
         <div class="chart-wrap">
           <v-chart :option="hcmChartOption" :style="{ width: '100%', height: chartHeight }" />
         </div>
-        <div class="month-strip">
-          <span class="month-strip-label">月份</span>
-          <div class="month-strip-scroll">
-            <button
-                v-for="row in sortedHcm"
-                :key="row.year_month"
-                type="button"
-                :class="['month-link', { active: currentHcm && row.year_month === currentHcm.year_month }]"
-                @click="selectedHcmMonth = row.year_month"
-            >{{ row.year_month }}</button>
+      </section>
+
+      <div class="hcm-chart-row">
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">
+              <h2>个税缴纳</h2>
+              <span>累计 {{ money(taxStats.total) }} · 月均 {{ money(taxStats.avg) }}</span>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <v-chart :option="taxChartOption" :style="{ width: '100%', height: chartHeight }" />
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">
+              <h2>五险一金缴纳</h2>
+              <span>累计 {{ money(insuranceStats.total) }} · 月均 {{ money(insuranceStats.avg) }}</span>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <v-chart :option="insuranceChartOption" :style="{ width: '100%', height: chartHeight }" />
+          </div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>五险一金明细</h2>
+            <span>个人缴纳 · 按险种拆分</span>
           </div>
         </div>
+        <div class="insurance-table-wrap">
+          <table class="insurance-table">
+            <thead>
+              <tr>
+                <th>月份</th>
+                <th v-for="name in insuranceDetailNames" :key="name" :title="name">{{ String(name).replace(/个人缴纳$/, '') }}</th>
+                <th>合计</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in insurancePagedRows" :key="row.year_month">
+                <td>{{ row.year_month }}</td>
+                <td v-for="name in insuranceDetailNames" :key="name">{{ money(row[name]) }}</td>
+                <td><strong>{{ money(row.total) }}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-pagination">
+          <button type="button" :disabled="insurancePage <= 1" @click="insurancePage--">上一页</button>
+          <span>{{ insurancePage }} / {{ insuranceTotalPages }}</span>
+          <button type="button" :disabled="insurancePage >= insuranceTotalPages" @click="insurancePage++">下一页</button>
+        </div>
       </section>
+
+      <div class="insurance-chart-grid">
+        <section v-for="chart in insuranceCategoryCharts" :key="chart.name" class="panel">
+          <div class="panel-head">
+            <div class="panel-title">
+              <h2>{{ chart.name }}</h2>
+              <span>个人 / 公司缴纳</span>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <v-chart :option="chart.option" style="width: 100%; height: 200px" />
+          </div>
+        </section>
+      </div>
     </div>
 
     <!-- 我的记录视图 -->
@@ -417,19 +480,47 @@ const hcmGroupValue = (row, name) => {
 const hcmTax = computed(() => hcmGroupValue(currentHcm.value, '个税缴纳'))
 const hcmInsurance = computed(() => hcmGroupValue(currentHcm.value, '五险一金个人缴纳'))
 
-const hcmGroups = computed(() => {
-  const raw = currentHcm.value?.raw_data
+const prevHcm = computed(() => {
+  const rows = sortedHcm.value
+  const i = rows.findIndex((r) => r.year_month === currentHcm.value?.year_month)
+  return i >= 0 ? rows[i + 1] || null : null
+})
+
+const extractHcmGroups = (row) => {
+  const raw = row?.raw_data
   if (!Array.isArray(raw)) return []
   return raw
     .filter((g) => g && g.name && !String(g.name).startsWith('如有疑问'))
     .map((g) => ({
       name: g.name,
       value: Number(g.value) || 0,
+      isCumulative: String(g.name).includes('累计'),
       items: (Array.isArray(g.detail) ? g.detail : Array.isArray(g.entry) ? g.entry : [])
         .filter((it) => it && it.name && it.value !== null && String(it.value).trim() !== '')
-        .map((it) => ({ name: it.name, value: Number(it.value) || 0 }))
+        .map((it) => ({ name: it.name, value: Number(it.value) || 0, isCumulative: String(it.name).includes('累计') }))
     }))
+}
+
+const hcmGroups = computed(() => {
+  const prevGroups = extractHcmGroups(prevHcm.value)
+  const prevByName = new Map(prevGroups.map((g) => [g.name, g]))
+  return extractHcmGroups(currentHcm.value).map((g) => {
+    const pg = prevByName.get(g.name)
+    return {
+      ...g,
+      prevValue: pg ? pg.value : null,
+      items: g.items.map((it) => {
+        const pit = pg?.items.find((x) => x.name === it.name)
+        return { ...it, prevValue: pit ? pit.value : null }
+      })
+    }
+  })
 })
+
+const valueTrendClass = (value, prev, isCumulative) => {
+  if (prev == null || isCumulative) return ''
+  return value > prev ? 'val-up' : value < prev ? 'val-down' : ''
+}
 
 const hcmChartOption = computed(() => {
   const rows = [...hcmRecords.value].sort((a, b) => String(a.year_month).localeCompare(String(b.year_month)))
@@ -455,6 +546,106 @@ const hcmChartOption = computed(() => {
     ]
   }
 })
+
+const makeMonthlyChart = (getValue, color) => {
+  const rows = [...hcmRecords.value].sort((a, b) => String(a.year_month).localeCompare(String(b.year_month)))
+  const labels = rows.map((r) => r.year_month)
+  return {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', valueFormatter: (v) => `${Number(v).toFixed(2)} 元` },
+    grid: { left: 8, right: 8, top: 16, bottom: 24, containLabel: true },
+    xAxis: {
+      type: 'category', data: labels,
+      axisLabel: { color: '#9CA3AF', fontSize: 10, interval: Math.max(0, Math.floor(labels.length / 6)) },
+      axisLine: { lineStyle: { color: '#ECECF0' } }, axisTick: { show: false }
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: { color: '#9CA3AF', fontSize: 10, formatter: (v) => { const n = Number(v); if (n === 0) return '0'; return Math.abs(n) >= 10000 ? `${(n / 10000).toFixed(1)}万` : n.toLocaleString('zh-CN') } },
+      splitLine: { lineStyle: { color: '#F4F4F5' } }
+    },
+    series: [{ type: 'bar', data: rows.map(getValue), barMaxWidth: 12, itemStyle: { color, borderRadius: [2, 2, 0, 0] } }]
+  }
+}
+
+const taxChartOption = computed(() => makeMonthlyChart((r) => hcmGroupValue(r, '个税缴纳'), 'rgba(217, 119, 6, 0.55)'))
+
+const insuranceChartOption = computed(() => makeMonthlyChart((r) => hcmGroupValue(r, '五险一金个人缴纳'), 'rgba(59, 130, 246, 0.55)'))
+
+const getInsuranceItems = (row) => {
+  const group = Array.isArray(row?.raw_data) ? row.raw_data.find((g) => g?.name === '五险一金个人缴纳') : null
+  return Array.isArray(group?.detail) ? group.detail : Array.isArray(group?.entry) ? group.entry : []
+}
+
+const insuranceDetailNames = computed(() => [...new Set(hcmRecords.value.flatMap((r) => getInsuranceItems(r)
+  .filter((it) => it?.name && String(it.name).includes('个人缴纳') && !String(it.name).includes('合计'))
+  .map((it) => it.name)))])
+
+const insuranceDetailRows = computed(() => {
+  const rows = [...hcmRecords.value].sort((a, b) => String(b.year_month).localeCompare(String(a.year_month)))
+  return rows.map((r) => {
+    const items = getInsuranceItems(r)
+    const row = { year_month: r.year_month }
+    insuranceDetailNames.value.forEach((name) => { row[name] = Number(items.find((it) => it?.name === name)?.value) || 0 })
+    row.total = insuranceDetailNames.value.reduce((s, name) => s + row[name], 0)
+    return row
+  })
+})
+
+const insurancePage = ref(1)
+const insurancePageSize = 12
+const insuranceTotalPages = computed(() => Math.max(1, Math.ceil(insuranceDetailRows.value.length / insurancePageSize)))
+const insurancePagedRows = computed(() => {
+  const start = (insurancePage.value - 1) * insurancePageSize
+  return insuranceDetailRows.value.slice(start, start + insurancePageSize)
+})
+
+const insuranceCategories = ['养老保险', '医疗保险', '失业保险', '工伤保险', '生育保险', '公积金']
+
+const makeInsuranceCategoryChart = (category) => {
+  const rows = [...hcmRecords.value].sort((a, b) => String(a.year_month).localeCompare(String(b.year_month)))
+  const labels = rows.map((r) => r.year_month)
+  const candidates = [
+    { name: '个人', key: `${category}个人缴纳`, color: 'rgba(59, 130, 246, 0.7)' },
+    { name: '公司', key: `${category}公司缴纳`, color: 'rgba(245, 158, 11, 0.7)' }
+  ]
+  const series = candidates
+    .filter((s) => rows.some((r) => getInsuranceItems(r).some((it) => it?.name === s.key)))
+    .map((s) => ({
+      name: s.name,
+      type: 'bar',
+      data: rows.map((r) => Number(getInsuranceItems(r).find((it) => it?.name === s.key)?.value) || 0),
+      barMaxWidth: 10,
+      itemStyle: { color: s.color, borderRadius: [2, 2, 0, 0] }
+    }))
+  return {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', valueFormatter: (v) => `${Number(v).toFixed(2)} 元` },
+    legend: { data: series.map((s) => s.name), show: series.length > 1, bottom: 0, textStyle: { color: '#4B5563', fontSize: 10 } },
+    grid: { left: 8, right: 8, top: 16, bottom: series.length > 1 ? 36 : 24, containLabel: true },
+    xAxis: {
+      type: 'category', data: labels,
+      axisLabel: { color: '#9CA3AF', fontSize: 10, interval: Math.max(0, Math.floor(labels.length / 6)) },
+      axisLine: { lineStyle: { color: '#ECECF0' } }, axisTick: { show: false }
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: { color: '#9CA3AF', fontSize: 10, formatter: (v) => { const n = Number(v); if (n === 0) return '0'; return Math.abs(n) >= 10000 ? `${(n / 10000).toFixed(1)}万` : n.toLocaleString('zh-CN') } },
+      splitLine: { lineStyle: { color: '#F4F4F5' } }
+    },
+    series
+  }
+}
+
+const insuranceCategoryCharts = computed(() => insuranceCategories.map((name) => ({ name, option: makeInsuranceCategoryChart(name) })))
+
+const sumStats = (name) => {
+  const values = hcmRecords.value.map((r) => hcmGroupValue(r, name))
+  const total = values.reduce((s, v) => s + v, 0)
+  return { total, avg: values.length ? total / values.length : 0 }
+}
+const taxStats = computed(() => sumStats('个税缴纳'))
+const insuranceStats = computed(() => sumStats('五险一金个人缴纳'))
 
 const toggleGroup = (name) => {
   const i = expandedGroups.value.indexOf(name)
@@ -1671,6 +1862,92 @@ const downloadTemplate = () => {
     gap: 16px;
 }
 
+.hcm-chart-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.insurance-table-wrap {
+    overflow-x: auto;
+    padding: 0 22px 4px;
+}
+
+.insurance-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.insurance-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #fff;
+    padding: 8px 12px;
+    font-weight: 500;
+    color: var(--color-text-muted);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.insurance-table td {
+    padding: 7px 12px;
+    text-align: center;
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+    border-bottom: 1px solid var(--color-bg-soft);
+}
+
+.insurance-table th:first-child,
+.insurance-table td:first-child {
+    text-align: left;
+    position: sticky;
+    left: 0;
+    background: #fff;
+    color: var(--color-text);
+}
+
+.insurance-table th:last-child,
+.insurance-table td:last-child {
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.insurance-chart-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.table-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 10px 22px 14px;
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+.table-pagination button {
+    border: 0;
+    background: none;
+    padding: 2px 6px;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+}
+
+.table-pagination button:hover:not(:disabled) {
+    color: var(--color-brand);
+}
+
+.table-pagination button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
 .payslip-summary {
     display: flex;
     gap: 28px;
@@ -1746,6 +2023,8 @@ const downloadTemplate = () => {
     font-weight: 500;
     color: var(--color-text-secondary);
     font-variant-numeric: tabular-nums;
+    min-width: 92px;
+    text-align: right;
 }
 
 .group-items {
@@ -1778,6 +2057,36 @@ const downloadTemplate = () => {
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
+    width: 92px;
+    text-align: right;
+}
+
+.item-values {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.val-up {
+    color: #0E9F6E !important;
+}
+
+.val-down {
+    color: #E5484D !important;
+}
+
+.val-prev {
+    color: var(--color-text-muted);
+    font-weight: 400;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    width: 92px;
+    text-align: right;
+}
+
+.val-prev-same {
+    opacity: 0.55;
 }
 
 /* 图表区 */
@@ -1790,60 +2099,6 @@ const downloadTemplate = () => {
 .toolbar-filters :deep(.n-date-picker) {
     width: 150px;
     flex: none;
-}
-
-/* 月份切换：紧凑轻量 */
-.month-strip {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 22px;
-    border-top: 1px solid var(--color-border);
-}
-
-.month-strip-label {
-    font-size: 11px;
-    color: var(--color-text-muted);
-    flex-shrink: 0;
-}
-
-.month-strip-scroll {
-    display: flex;
-    gap: 2px;
-    overflow-x: auto;
-    flex: 1;
-    scrollbar-width: thin;
-    mask-image: linear-gradient(to right, #000 92%, transparent);
-    -webkit-mask-image: linear-gradient(to right, #000 92%, transparent);
-}
-
-.month-link {
-    flex: none;
-    border: 0;
-    background: none;
-    padding: 4px 9px;
-    border-radius: 6px;
-    font-size: 11.5px;
-    color: var(--color-text-muted);
-    cursor: pointer;
-    font-variant-numeric: tabular-nums;
-    transition: background 0.12s ease, color 0.12s ease;
-}
-
-.month-link:hover {
-    background: var(--color-bg-soft);
-    color: var(--color-text);
-}
-
-.month-link.active {
-    background: var(--color-brand-soft);
-    color: var(--color-brand);
-    font-weight: 600;
-}
-
-.month-link:focus-visible {
-    outline: 2px solid var(--color-brand);
-    outline-offset: 1px;
 }
 
 /* 弹窗内容 */
@@ -1944,12 +2199,21 @@ const downloadTemplate = () => {
 }
 
 @media (max-width: 900px) {
+    .insurance-chart-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .group-items {
         grid-template-columns: 1fr;
     }
 }
 
 @media (max-width: 768px) {
+    .hcm-chart-row,
+    .insurance-chart-grid {
+        grid-template-columns: 1fr;
+    }
+
     .metrics {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -1977,8 +2241,5 @@ const downloadTemplate = () => {
         gap: 6px;
     }
 
-    .month-strip {
-        padding: 10px 16px;
-    }
 }
 </style>
