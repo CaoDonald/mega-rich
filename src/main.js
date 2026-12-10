@@ -67,3 +67,10 @@ app.use(naive)
 app.use(router)
 
 app.mount('#app')
+
+// 仅生产构建注册 Service Worker，开发环境不缓存
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+    })
+}

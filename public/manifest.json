@@ -1,0 +1,20 @@
+{
+  "name": "Mega Rich - 财富管理",
+  "short_name": "Mega Rich",
+  "description": "个人资产管理：结余与月薪管理",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
